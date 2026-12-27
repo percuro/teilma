@@ -79,7 +79,7 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 403 | `token_not_allowed` | A key cannot use this address |
 | 403 | `token_missing_scope` | The key is for something else (`params.scope`) |
 | 404 | `group_not_found` | The person is not (any more) in the group of the key |
-| 409 | `idempotency_key_reused` | The Idempotency-Key was already used for something else |
+| 422 | `idempotency_key_reused` | The Idempotency-Key was already used for something else |
 | 422 | `date_out_of_range` | `date` is later than tomorrow or before 2000 |
 | 422 | `rate_unknown` | There is no reference rate for this currency and day; enter the expense in the app |
 | 422 | `amount_too_small` | The amount is less than a cent in the group's currency |
