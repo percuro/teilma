@@ -1,6 +1,8 @@
 """Test environment: in-memory SQLite, fixed clock, TestClients with logged-in users."""
 
+import tempfile
 from datetime import date
+from pathlib import Path
 from unittest import mock
 
 from fastapi.testclient import TestClient
@@ -44,6 +46,14 @@ TEST_ENV = {
     # Hosting: no limits unless a test sets them
     "MAX_GROUPS_PER_USER": "",
     "MAX_MEMBERS_PER_GROUP": "",
+    "MAX_RECEIPT_MB_PER_GROUP": "",
+    # A key for tests only; rates are never fetched, tests store their own
+    "SECRETS_KEY": "dGVzdC1rZXktb2YtMzItYnl0ZXMtZm9yLWZlcm5ldCE=",
+    "SECRETS_KEY_FILE": "",
+    "EXCHANGE_RATES": "off",
+    # Receipt photos on, in a directory of their own per environment
+    "RECEIPTS": "",
+    "MAX_RECEIPT_KB": "",
     # OIDC off, passwords on, unless a test sets them (tests/test_oidc_flows.py)
     "OIDC_ISSUER": "",
     "OIDC_CLIENT_ID": "",
@@ -63,7 +73,9 @@ HEADERS = {"X-App-CSRF": "1", "Origin": TEST_ORIGIN}
 class ApiTestEnvironment:
     def __init__(self, today: date = date(2026, 11, 24)):
         self.today = today
-        self._env = mock.patch.dict("os.environ", TEST_ENV)
+        self.directory = tempfile.TemporaryDirectory(prefix="receipts-")
+        self.receipts_dir = Path(self.directory.name)
+        self._env = mock.patch.dict("os.environ", {**TEST_ENV, "RECEIPTS_DIR": self.directory.name})
         self._env.start()
         self.engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
         configure_sqlite(self.engine)
@@ -111,6 +123,7 @@ class ApiTestEnvironment:
         app.dependency_overrides.clear()
         self.engine.dispose()
         self._env.stop()
+        self.directory.cleanup()
 
 
 def token_of(url: str) -> str:
@@ -124,14 +137,32 @@ def accept(client: TestClient, url: str, **fields):
     return client.post("/v1/invites/accept", json={"token": token_of(url), **fields})
 
 
+def code(response) -> str:
+    """The error code of a refusal."""
+    return response.json()["detail"]["code"]
+
+
+def without(body: dict, *names: str) -> dict:
+    return {key: value for key, value in body.items() if key not in names}
+
+
+def photo(width: int = 60, height: int = 40, noise: bytes = b"") -> bytes:
+    """The smallest JPEG the app takes: the frame header with its size, no picture data."""
+    size = height.to_bytes(2) + width.to_bytes(2)
+    app0 = b"\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    sof = b"\xff\xc0\x00\x0b\x08" + size + b"\x01\x01\x11\x00"
+    scan = b"\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00"
+    return b"\xff\xd8" + app0 + sof + scan + noise + b"\x00\xff\xd9"
+
+
 class GroupSetupMixin:
-    """A household with alex (its admin, also instance admin) and sam (joined by invitation)."""
+    """A group with alex (its admin, also instance admin) and sam (joined by invitation)."""
 
     def setUp(self):
         self.env = ApiTestEnvironment()
         self.env.create_user("alex", display_name="Alex", role="admin")
         self.alex = self.env.client("alex")
-        group = self.alex.post("/v1/groups", json={"name": "Test household"}).json()
+        group = self.alex.post("/v1/groups", json={"name": "Test group"}).json()
         self.gid = group["id"]
         self.alex_id = group["members"][0]["user_id"]
         invite = self.alex.post(f"/v1/groups/{self.gid}/invites").json()
@@ -143,3 +174,42 @@ class GroupSetupMixin:
 
     def tearDown(self):
         self.env.close()
+
+    def add_person(self, name: str = "Emma") -> int:
+        """Someone without an account; their user id."""
+        members = self.alex.post(f"{self.base}/members", json={"display_name": name}).json()["members"]
+        return max(member["user_id"] for member in members if member["display_name"] == name)
+
+    def expense_body(self, payers: dict[int, int], shares: list[int] | dict[int, int] | None = None, **fields) -> dict:
+        """``payers``: person -> cents. ``shares``: people, or person -> value for the other methods."""
+        shares = [self.alex_id, self.sam_id] if shares is None else shares
+        values = shares if isinstance(shares, dict) else dict.fromkeys(shares)
+        return {
+            "title": "Groceries",
+            "date": "2026-11-24",
+            "amount_cents": sum(payers.values()),
+            "currency": "EUR",
+            "payers": [{"user_id": person, "amount_cents": cents} for person, cents in payers.items()],
+            "shares": [{"user_id": person, "value": value} for person, value in values.items()],
+            **fields,
+        }
+
+    def expense(self, payers: dict[int, int], shares=None, client=None, expect: int = 201, **fields) -> dict:
+        body = self.expense_body(payers, shares, **fields)
+        response = (client or self.alex).post(f"{self.base}/expenses", json=body)
+        assert response.status_code == expect, response.text
+        return response.json()
+
+    def payment(self, sender: int, receiver: int, cents: int, client=None, expect: int = 201, **fields) -> dict:
+        body = {"date": "2026-11-24", "from_user_id": sender, "to_user_id": receiver, "amount_cents": cents, **fields}
+        response = (client or self.alex).post(f"{self.base}/payments", json=body)
+        assert response.status_code == expect, response.text
+        return response.json()
+
+    def balances(self, client=None) -> dict[int, int]:
+        people = (client or self.alex).get(f"{self.base}/balances").json()["people"]
+        assert sum(person["balance_cents"] for person in people) == 0, people
+        return {person["user_id"]: person["balance_cents"] for person in people}
+
+    def history(self, client=None, **params) -> list[dict]:
+        return (client or self.alex).get(f"{self.base}/audit", params=params).json()["items"]

@@ -7,24 +7,23 @@ from app.db.database import Base
 from app.models.group import Group
 from app.models.user import User
 
-SCOPE_READ = "read"
-# Only the owner's tasks as a calendar feed, for a calendar app that keeps its key in the address
-SCOPE_CALENDAR = "calendar"
-# Reading, and saying that a task of today was done (completion_service.set_ticked)
-SCOPE_TICK = "tick"
-SCOPES = (SCOPE_READ, SCOPE_TICK, SCOPE_CALENDAR)
+# Reading the owner's own balance over all their groups (a tile on a start page)
+SCOPE_BALANCE = "balance"
+# Entering expenses in one group in the owner's name; reads nothing but that group's name
+SCOPE_EXPENSES = "expenses"
+SCOPES = (SCOPE_BALANCE, SCOPE_EXPENSES)
 
 
 class ApiToken(Base):
-    """A key for another app (a start page, a shortcut): reads one household's day for its owner,
-    and with "tick" ticks its tasks off; nothing else (see token_service). Only its hash is stored."""
+    """A key for another app; what it opens is listed in token_service. Only its hash is stored."""
 
     __tablename__ = "api_tokens"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    # A key reaches one household; leaving it makes the key useless
-    group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
+    # The one group an "expenses" key reaches; leaving the group makes the key useless.
+    # NULL for a "balance" key
+    group_id: Mapped[int | None] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=True, index=True)
     label: Mapped[str] = mapped_column(String(80), nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
     # Comma-separated
@@ -36,7 +35,7 @@ class ApiToken(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     user: Mapped[User] = relationship()
-    group: Mapped[Group] = relationship()
+    group: Mapped[Group | None] = relationship()
 
     @property
     def scope_set(self) -> frozenset[str]:

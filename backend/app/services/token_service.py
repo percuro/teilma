@@ -1,11 +1,12 @@
-"""Keys for other apps: a bearer key that reads one household's day for its owner and, with the
-scope "tick", ticks its tasks off; nothing else.
+"""Keys for other apps: a bearer key that reads its owner's own balance ("balance"), or enters
+expenses in one group in its owner's name ("expenses"); nothing else.
 
-Deny by default: a key only reaches the routes in TOKEN_ROUTES, with the scope given there, and
-only in its own household. Account, household settings, keys and administration are never
-reachable with a key, and every route added later stays closed until it is listed here
-(tests/test_tokens.py checks every route). The owner must still be a member of the household:
-require_member checks that on every request, so leaving it ends what the key can do.
+Deny by default: a key only reaches the routes in TOKEN_ROUTES, with one of the scopes given
+there. Entries, members, payment details, account, keys and administration are never reachable
+with a key, and every route added later stays closed until it is listed here
+(tests/test_tokens.py checks every route). None of these routes takes a group from the request:
+the group of an "expenses" key is the one it was made for, and that its owner is still a member
+is checked every time.
 """
 
 import hashlib
@@ -15,13 +16,12 @@ from datetime import timedelta
 from fastapi import Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from starlette.routing import compile_path
 
 from app.errors import AppError
-from app.models.api_token import SCOPE_CALENDAR, SCOPE_READ, SCOPE_TICK, SCOPES, ApiToken
-from app.models.group import Membership
+from app.models.api_token import SCOPE_BALANCE, SCOPE_EXPENSES, SCOPES, ApiToken
 from app.models.user import User
 from app.services import security_log
+from app.services.access import load_group_context
 from app.services.auth_service import utcnow
 from app.services.client_address import client_ip
 from app.services.login_rate_limiter import LoginRateLimiter
@@ -32,20 +32,12 @@ TOKENS_PER_ACCOUNT = 20
 # last_used_at is written at most this often, like a session's last_seen_at
 LAST_USED_INTERVAL = timedelta(minutes=5)
 
-TOKEN_ROUTES: dict[tuple[str, str], str] = {
-    ("GET", "/v1/groups/{group_id}/today"): SCOPE_READ,
-    ("GET", "/v1/groups/{group_id}/days"): SCOPE_READ,
-    ("GET", "/v1/groups/{group_id}/tasks.ics"): SCOPE_CALENDAR,
-    ("PUT", "/v1/groups/{group_id}/tasks/{task_id}/ticks/{due_on}"): SCOPE_TICK,
-    ("DELETE", "/v1/groups/{group_id}/tasks/{task_id}/ticks/{due_on}"): SCOPE_TICK,
+# The scopes that open a route; one of them is enough
+TOKEN_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
+    ("GET", "/v1/key"): SCOPES,
+    ("GET", "/v1/key/balance"): (SCOPE_BALANCE,),
+    ("POST", "/v1/key/expenses"): (SCOPE_EXPENSES,),
 }
-# A calendar app subscribes to an address and cannot send a header: here, and only here, the key
-# may come as ?key=. Such an address ends up in the calendar app and in the logs of proxies, which
-# is why the scope behind it opens nothing but this feed
-QUERY_KEY_ROUTES: frozenset[tuple[str, str]] = frozenset({("GET", "/v1/groups/{group_id}/tasks.ics")})
-# Matched against the request path below the /api mount: the router keeps the templates of
-# included routes without their prefix, so request.scope["route"] cannot tell them apart
-_PATTERNS = [(method, template, compile_path(template)[0]) for method, template in TOKEN_ROUTES]
 
 # Wrong keys per address; a key has 256 random bits, so this mainly keeps the log quiet
 token_rate_limiter = LoginRateLimiter(name="token", account_limit=20, ip_limit=20)
@@ -63,14 +55,6 @@ def bearer_token(request: Request) -> str | None:
     return token.strip()
 
 
-def query_token(request: Request) -> str | None:
-    """The key in the address, on the routes that allow it."""
-    route = _route(request)
-    if route is None or (request.method, route[0]) not in QUERY_KEY_ROUTES:
-        return None
-    return request.query_params.get("key", "").strip() or None
-
-
 def _invalid() -> AppError:
     return AppError(
         status.HTTP_401_UNAUTHORIZED,
@@ -85,7 +69,7 @@ def token_read(token: ApiToken) -> dict:
         "id": token.id,
         "label": token.label,
         "group_id": token.group_id,
-        "group_name": token.group.name,
+        "group_name": token.group.name if token.group else None,
         "scopes": sorted(token.scope_set, key=SCOPES.index),
         "created_at": token.created_at,
         "last_used_at": token.last_used_at,
@@ -94,29 +78,18 @@ def token_read(token: ApiToken) -> dict:
     }
 
 
-def _route(request: Request) -> tuple[str, int] | None:
-    """The listed route this request goes to, and the household in its path."""
+def _authorize(request: Request, token: ApiToken) -> None:
     path = request.scope["path"]
     root = request.scope.get("root_path", "")
     if root and path.startswith(root):
         path = path[len(root) :]
-    for method, template, pattern in _PATTERNS:
-        match = pattern.match(path) if method == request.method else None
-        if match is not None and match.group("group_id").isdigit():
-            return template, int(match.group("group_id"))
-    return None
-
-
-def _authorize(request: Request, token: ApiToken) -> None:
-    route = _route(request)
-    if route is None:
+    scopes = TOKEN_ROUTES.get((request.method, path))
+    if scopes is None:
         raise AppError(status.HTTP_403_FORBIDDEN, "token_not_allowed", "A key cannot use this endpoint")
-    template, group_id = route
-    scope = TOKEN_ROUTES[(request.method, template)]
-    if scope not in token.scope_set:
-        raise AppError(status.HTTP_403_FORBIDDEN, "token_missing_scope", f"This key lacks '{scope}'", scope=scope)
-    if group_id != token.group_id:
-        raise AppError(status.HTTP_403_FORBIDDEN, "token_other_group", "This key is for another household")
+    if not token.scope_set.intersection(scopes):
+        raise AppError(
+            status.HTTP_403_FORBIDDEN, "token_missing_scope", f"This key lacks '{scopes[0]}'", scope=scopes[0]
+        )
 
 
 def authenticate(db: Session, request: Request, raw: str) -> User:
@@ -158,14 +131,9 @@ def _own(db: Session, user: User, token_id: int) -> ApiToken:
     return token
 
 
-def create(db: Session, user: User, label: str, group_id: int, scopes: list[str], expires_in_days: int | None) -> dict:
-    membership = db.scalar(
-        select(Membership).where(
-            Membership.group_id == group_id, Membership.user_id == user.id, Membership.active.is_(True)
-        )
-    )
-    if membership is None:
-        raise AppError(status.HTTP_404_NOT_FOUND, "group_not_found", "Group not found")
+def create(db: Session, user: User, label: str, group_id: int | None, scope: str, expires_in_days: int | None) -> dict:
+    if group_id is not None:
+        load_group_context(db, user, group_id)  # 404 unless they are a member
     active = db.scalar(
         select(func.count()).select_from(ApiToken).where(ApiToken.user_id == user.id, ApiToken.revoked_at.is_(None))
     )
@@ -183,7 +151,7 @@ def create(db: Session, user: User, label: str, group_id: int, scopes: list[str]
         group_id=group_id,
         label=label.strip(),
         token_hash=hash_token(raw),
-        scopes=",".join(sorted(set(scopes), key=SCOPES.index)),
+        scopes=scope,
         created_at=now,
         expires_at=now + timedelta(days=expires_in_days) if expires_in_days else None,
     )

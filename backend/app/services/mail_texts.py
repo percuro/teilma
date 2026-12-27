@@ -64,12 +64,12 @@ def group_invite(
         return _mail(
             to,
             locale,
-            f"Einladung in den Haushalt „{group_name}“",
+            f"Einladung in die Gruppe „{group_name}“",
             f"""
 Hallo,
 
-{inviter} lädt dich{as_whom} in den Haushalt „{group_name}“ bei {APP_NAME} ein. Dort teilt ihr
-die Aufgaben im Haushalt: was wann fällig ist und wer dran ist.
+{inviter} lädt dich{as_whom} in die Gruppe „{group_name}“ bei {APP_NAME} ein. Dort haltet ihr
+gemeinsame Ausgaben fest und seht, wer wem etwas schuldet.
 
 Mit diesem Link trittst du bei (mit deinem Konto oder einem neuen):
 
@@ -84,12 +84,12 @@ Wenn du damit nichts anfangen kannst, ignoriere diese Nachricht einfach.
     return _mail(
         to,
         locale,
-        f"Invitation to the household “{group_name}”",
+        f"Invitation to the group “{group_name}”",
         f"""
 Hello,
 
-{inviter} invites you{as_whom} to the household “{group_name}” on {APP_NAME}. There you share
-the household's chores: what is due when and whose turn it is.
+{inviter} invites you{as_whom} to the group “{group_name}” on {APP_NAME}. There you keep
+track of shared expenses and see who owes whom.
 
 Use this link to join (with your account or a new one):
 
@@ -112,8 +112,7 @@ def signup_invite(to: str, locale: str, inviter: str, url: str, expires_at: date
             f"""
 Hallo,
 
-{inviter} lädt dich zu {APP_NAME} ein, einer App für die wiederkehrenden Aufgaben
-eines Haushalts.
+{inviter} lädt dich zu {APP_NAME} ein, einer App für gemeinsame Ausgaben.
 
 Mit diesem Link legst du dein Konto an:
 
@@ -131,7 +130,7 @@ Wenn du damit nichts anfangen kannst, ignoriere diese Nachricht einfach.
         f"""
 Hello,
 
-{inviter} invites you to {APP_NAME}, an app for a household's recurring chores.
+{inviter} invites you to {APP_NAME}, an app for shared expenses.
 
 Use this link to create your account:
 
@@ -345,8 +344,8 @@ einfach an:
 
 {login}
 
-Was beim Löschen passiert: Was du in Haushalten mit anderen Mitgliedern eingetragen hast,
-bleibt dort unter einem anonymen Namen erhalten. Haushalte ohne weitere Mitglieder werden
+Was beim Löschen passiert: Was du in Gruppen mit anderen Mitgliedern eingetragen hast,
+bleibt dort unter einem anonymen Namen erhalten. Gruppen ohne weitere Mitglieder werden
 mit allen Einträgen gelöscht. Vorher kannst du unter Profil → Meine Daten alles herunterladen.
 """,
         )
@@ -366,8 +365,8 @@ before then:
 
 {login}
 
-What deleting means: what you entered in households with other members stays there under
-an anonymous name. Households without other members are deleted with all their entries.
+What deleting means: what you entered in groups with other members stays there under
+an anonymous name. Groups without other members are deleted with all their entries.
 Before that, you can download everything under Profile → My data.
 """,
     )

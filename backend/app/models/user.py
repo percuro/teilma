@@ -34,7 +34,7 @@ class User(Base):
     # INACTIVE_DELETE_MONTHS: when the account was warned that it will be deleted; a later
     # login (last_seen_at) makes the warning void
     inactivity_warned_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
-    # Deleted accounts stay as an anonymous row, because what they entered in a household refers to them
+    # Deleted accounts stay as an anonymous row, because what they entered in a group refers to them
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     # A member without an account (e.g. a child); cannot log in, can be taken over by a personal link
     placeholder: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="0")

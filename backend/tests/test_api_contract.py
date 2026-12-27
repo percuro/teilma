@@ -25,7 +25,7 @@ from app.services.token_service import TOKEN_ROUTES
 
 BASELINE = Path(__file__).parent / "fixtures" / "openapi-0.1.json"
 ROOT = Path(__file__).resolve().parents[2]
-TODAY = "/v1/groups/{group_id}/today"
+BALANCE = "/v1/key/balance"
 
 
 def documented_error_codes() -> set[str]:
@@ -68,8 +68,8 @@ class ApiContractTest(unittest.TestCase):
         operations = {(method.upper(), path) for path, ops in schema["paths"].items() for method in ops}
         self.assertEqual(operations, set(STABLE_ROUTES))
         components = schema["components"]["schemas"]
-        self.assertIn("Today", components)
-        self.assertNotIn("BoardRead", components)
+        self.assertIn("KeyBalanceRead", components)
+        self.assertNotIn("BalancesRead", components)
 
 
 class ErrorCodesTest(unittest.TestCase):
@@ -100,34 +100,34 @@ class BreakingChangesTest(unittest.TestCase):
 
     def test_additions_are_allowed(self):
         def add(schema):
-            today = self.components(schema)["Today"]
-            today["properties"]["skipped"] = {"type": "integer"}
-            today["required"].append("skipped")
-            schema["paths"]["/v1/groups/{group_id}/week"] = {"get": {"responses": {"200": {}}}}
+            balance = self.components(schema)["KeyBalanceRead"]
+            balance["properties"]["groups"] = {"type": "integer"}
+            balance["required"].append("groups")
+            schema["paths"]["/v1/key/groups"] = {"get": {"responses": {"200": {}}}}
 
         self.assertEqual(self.changed(add), [])
 
     def test_removed_operation(self):
-        self.assertIn(f"GET {TODAY}: removed", self.changed(lambda s: s["paths"][TODAY].pop("get")))
+        self.assertIn(f"GET {BALANCE}: removed", self.changed(lambda s: s["paths"][BALANCE].pop("get")))
 
     def test_removed_nested_field(self):
         def remove(schema):
-            self.components(schema)["TodayTask"]["properties"].pop("turn_name")
+            self.components(schema)["CurrencyTotalRead"]["properties"].pop("i_owe_cents")
 
-        self.assertTrue(any("due[].turn_name: removed" in p for p in self.changed(remove)))
+        self.assertTrue(any("totals[].i_owe_cents: removed" in p for p in self.changed(remove)))
 
     def test_response_field_becomes_nullable(self):
         def nullable(schema):
-            props = self.components(schema)["TodayTask"]["properties"]
-            props["title"] = {"anyOf": [props["title"], {"type": "null"}]}
+            props = self.components(schema)["CurrencyTotalRead"]["properties"]
+            props["currency"] = {"anyOf": [props["currency"], {"type": "null"}]}
 
-        self.assertTrue(any("title: can now be null" in p for p in self.changed(nullable)))
+        self.assertTrue(any("currency: can now be null" in p for p in self.changed(nullable)))
 
     def test_other_key_scope(self):
         def scope(schema):
-            schema["paths"][TODAY]["get"]["security"] = [{"session": []}, {"apiKey": ["write"]}]
+            schema["paths"][BALANCE]["get"]["security"] = [{"session": []}, {"apiKey": ["write"]}]
 
-        self.assertTrue(any(p.startswith(f"GET {TODAY}: security") for p in self.changed(scope)))
+        self.assertTrue(any(p.startswith(f"GET {BALANCE}: security") for p in self.changed(scope)))
 
 
 if __name__ == "__main__":

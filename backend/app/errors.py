@@ -7,7 +7,8 @@ for API users and logs:
     {"detail": {"code": "limit_reached", "params": {"limit": "members", "max": 20}, "message": "..."}}
 """
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request, status
+from fastapi.responses import JSONResponse
 
 
 class AppError(HTTPException):
@@ -24,3 +25,11 @@ class AppError(HTTPException):
 def error_body(code: str, message: str, **params) -> dict:
     """Response body for errors produced outside of exception handling (middleware)."""
     return {"detail": {"code": code, "params": params, "message": message}}
+
+
+async def number_out_of_range(_: Request, exc: Exception) -> JSONResponse:
+    """A number in the address that the database cannot even look up is the caller's mistake, not the server's."""
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content=error_body("number_out_of_range", "A number is far too large"),
+    )

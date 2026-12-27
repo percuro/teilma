@@ -1,7 +1,8 @@
 from datetime import date
+from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy.orm import Session
 
 from app.api.dependencies.auth import require_user
@@ -10,7 +11,7 @@ from app.api.dependencies.group import require_member
 from app.config import APP_SLUG
 from app.db.database import get_db
 from app.models.user import User
-from app.schemas.audit import AuditRead
+from app.schemas.audit import AuditPage
 from app.schemas.group import (
     GroupCreate,
     GroupDelete,
@@ -34,7 +35,7 @@ router = APIRouter()
 def create_group(
     data: GroupCreate, user=Depends(require_user), db: Session = Depends(get_db), clock: Clock = Depends(get_clock)
 ):
-    group = group_service.create_group(db, user, data.name)
+    group = group_service.create_group(db, user, data.name, data.currency)
     return group_service.group_read(load_group_context(db, user, group.id), clock.group_today(group))
 
 
@@ -60,9 +61,15 @@ def update_member(
     return group_service.group_read(ctx, today)
 
 
+@router.post("/{group_id}/leave", status_code=status.HTTP_204_NO_CONTENT)
+def leave_group(ctx: GroupContext = Depends(require_member)):
+    """Only with nothing open; what was entered stays."""
+    group_service.leave(ctx)
+
+
 @router.delete("/{group_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_group(data: GroupDelete, ctx: GroupContext = Depends(require_member)):
-    """Deletes the household with everything in it (household admins only)."""
+    """Deletes the group with everything in it (group admins only)."""
     group_service.delete_group(ctx, data.name)
 
 
@@ -70,8 +77,8 @@ def delete_group(data: GroupDelete, ctx: GroupContext = Depends(require_member))
 def add_person_without_account(
     data: PlaceholderCreate, ctx: GroupContext = Depends(require_member), today: date = Depends(get_group_today)
 ):
-    """Adds someone who has no account (e.g. a child); others tick off their tasks. A personal
-    link can follow later."""
+    """Adds someone who has no account; the others enter things for them. A personal link can
+    follow later."""
     group_service.add_placeholder(ctx, data.display_name)
     return group_service.group_read(ctx, today)
 
@@ -124,17 +131,35 @@ def create_personal_invite(
 
 
 @router.get("/{group_id}/export.json")
-def export_household(ctx: GroupContext = Depends(require_member)):
-    """Everything the household keeps as one JSON document."""
+def export_group(ctx: GroupContext = Depends(require_member)):
+    """Everything the group keeps as one JSON document (receipt photos: receipts.zip)."""
     return JSONResponse(
-        export_service.household(ctx),
+        export_service.group_json(ctx),
         headers={
-            "Content-Disposition": f'attachment; filename="{APP_SLUG}-household-{ctx.group.id}.json"',
+            "Content-Disposition": f'attachment; filename="{APP_SLUG}-group-{ctx.group.id}.json"',
             "Cache-Control": "no-store",
         },
     )
 
 
-@router.get("/{group_id}/audit", response_model=list[AuditRead])
-def audit(ctx: GroupContext = Depends(require_member)):
-    return audit_service.list_entries(ctx)
+@router.get("/{group_id}/export.csv")
+def export_table(ctx: GroupContext = Depends(require_member), lang: Literal["de", "en"] = "en"):
+    """The entries as a table; each person's column adds up to their balance."""
+    return Response(
+        export_service.group_csv(ctx, lang),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{APP_SLUG}-group-{ctx.group.id}.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.get("/{group_id}/audit", response_model=AuditPage)
+def audit(
+    ctx: GroupContext = Depends(require_member),
+    before: int | None = None,
+    entry: int | None = None,
+):
+    """The newest first; ``before`` is the ``next`` of the page before, ``entry`` only one entry's."""
+    return audit_service.list_page(ctx, before, entry)

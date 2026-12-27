@@ -2,28 +2,14 @@ from pydantic import BaseModel, Field
 
 
 class NotifySettings(BaseModel):
-    """Which reminders an account wants, and when; every one can be switched off.
+    """What an account wants to be told about entries it is part of; every one can be switched off."""
 
-    The hour is in each household's time zone; it applies to every household of the account."""
-
-    # Once a day: what is due today or overdue for me
-    digest: bool = True
-    digest_hour: int = Field(default=7, ge=0, le=23)
-    # The digest includes tasks open to anyone, not only mine
-    digest_open: bool = True
-    # When someone else gives me a task
-    assigned: bool = True
-    # Members without an account (children) whose tasks my digest names as well
-    digest_for: list[int] = Field(default_factory=list, max_length=20)
-
-
-class Dependant(BaseModel):
-    """A member without an account in one of the account's households."""
-
-    user_id: int
-    display_name: str
-    group_id: int
-    group_name: str
+    expenses: bool = True
+    # Someone changed, deleted or brought back an expense
+    changes: bool = True
+    payments: bool = True
+    # A recurring expense was entered by itself, or is paused and needs someone
+    recurring: bool = True
 
 
 class NotificationsRead(BaseModel):
@@ -32,8 +18,6 @@ class NotificationsRead(BaseModel):
     this_device: bool
     # Devices of the account that receive them
     devices: int
-    # Whom the digest can also be for
-    dependants: list[Dependant] = Field(default_factory=list)
 
 
 class SubscriptionKeys(BaseModel):

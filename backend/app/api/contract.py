@@ -1,8 +1,8 @@
 """The stable part of the API and the check that it is kept.
 
-Stable are what other apps use with a key: the household's day, ticking its tasks off, a person's
-tasks as a calendar and the health check. Everything
-else under /v1 serves the web app and may change in any release. The OpenAPI document marks every
+Stable is what other apps use with a key (what the key is for, the owner's balance, entering an
+expense) and the health check. Everything else under /v1 serves the web app and may change in any
+release. The OpenAPI document marks every
 operation with `x-stability`.
 
 `breaking_changes(baseline, current)` compares two stable schemas (see `stable_schema`). Additions
@@ -20,11 +20,9 @@ from app.services.token_service import TOKEN_ROUTES
 STABLE_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
         ("GET", "/health"),
-        ("GET", "/v1/groups/{group_id}/today"),
-        ("GET", "/v1/groups/{group_id}/days"),
-        ("GET", "/v1/groups/{group_id}/tasks.ics"),
-        ("PUT", "/v1/groups/{group_id}/tasks/{task_id}/ticks/{due_on}"),
-        ("DELETE", "/v1/groups/{group_id}/tasks/{task_id}/ticks/{due_on}"),
+        ("GET", "/v1/key"),
+        ("GET", "/v1/key/balance"),
+        ("POST", "/v1/key/expenses"),
     }
 )
 # Reachable with a key, but not frozen (see above)

@@ -2,8 +2,8 @@
 
 An operator who hosts the app for others must not keep personal data forever. With the
 setting, an account that has not been used for that many months is deleted the same way
-as when its owner deletes it (what it entered stays anonymously in shared households,
-households without other members go). Before that:
+as when its owner deletes it (what it entered stays anonymously in shared groups,
+groups without other members go). Before that:
 
 - The account is warned at least WARNING_DAYS ahead, by e-mail if it has a confirmed
   address. Using the app again in between makes the warning void (last_seen_at is newer).

@@ -1,9 +1,10 @@
 """Runtime configuration, read from environment variables.
 
-Only PUBLIC_URL is required in production; everything else has a safe default.
+PUBLIC_URL and SECRETS_KEY are required in production; everything else has a safe default.
 See docs/configuration.md for the full reference.
 """
 
+import base64
 import json
 import logging
 import os
@@ -79,10 +80,10 @@ def get_database_url() -> str:
 
 
 def get_public_url() -> str:
-    """External base URL, e.g. https://chores.example.org (no path)."""
+    """External base URL, e.g. https://costs.example.org (no path)."""
     value = _env("PUBLIC_URL").rstrip("/")
     if not value:
-        raise ConfigError("PUBLIC_URL is not set, e.g. PUBLIC_URL=https://chores.example.org")
+        raise ConfigError("PUBLIC_URL is not set, e.g. PUBLIC_URL=https://costs.example.org")
     parts = urlsplit(value)
     if parts.scheme not in {"http", "https"} or not parts.netloc:
         raise ConfigError(f"PUBLIC_URL must start with http:// or https:// (got {value!r})")
@@ -199,14 +200,14 @@ def get_operator_links() -> dict[str, str | None]:
 
 
 def get_vorzimma_url() -> str | None:
-    """The household's overview (vorzimma): opened from there, the app shows a link back to it."""
+    """The overview of the home's apps (vorzimma): opened from there, the app shows a link back to it."""
     value = _optional_url("VORZIMMA_URL")
     if value and not urlsplit(value).netloc:
         raise ConfigError(f"VORZIMMA_URL needs a host, e.g. https://home.example.org (got {value!r})")
     return value
 
 
-LIMIT_NAMES = ("MAX_GROUPS_PER_USER", "MAX_MEMBERS_PER_GROUP")
+LIMIT_NAMES = ("MAX_GROUPS_PER_USER", "MAX_MEMBERS_PER_GROUP", "MAX_RECEIPT_MB_PER_GROUP")
 
 
 def get_limit(name: str) -> int | None:
@@ -290,6 +291,71 @@ def _validate_oidc() -> None:
     host = urlsplit(settings.issuer).hostname or ""
     if settings.issuer.startswith("http://") and host not in {"localhost", "127.0.0.1", "::1"}:
         logger.warning("OIDC_ISSUER uses http://; the provider should be reached over https")
+
+
+def receipts_enabled() -> bool:
+    """Receipt photos are on by default; RECEIPTS=off turns them off (no files are stored)."""
+    return env_bool("RECEIPTS", True)
+
+
+def get_receipts_dir() -> Path:
+    """Where receipt photos are stored: RECEIPTS_DIR, or "receipts" next to the SQLite file."""
+    value = os.getenv("RECEIPTS_DIR", "").strip()
+    if value:
+        return Path(value)
+    url = get_database_url()
+    prefix = "sqlite:///"
+    path = url[len(prefix) :] if url.startswith(prefix) else ""
+    if not path or path == ":memory:" or path.startswith("file:"):
+        raise ConfigError("Set RECEIPTS_DIR (receipt photos), or RECEIPTS=off")
+    return Path(path).resolve().parent / "receipts"
+
+
+DEFAULT_MAX_RECEIPT_BYTES = 3 * 1024 * 1024
+
+
+def get_max_receipt_bytes() -> int:
+    """Largest receipt photo accepted; the app shrinks photos to a few hundred KB before sending."""
+    value = os.getenv("MAX_RECEIPT_KB", "").strip()
+    if not value:
+        return DEFAULT_MAX_RECEIPT_BYTES
+    try:
+        kilobytes = int(value)
+    except ValueError as exc:
+        raise ConfigError(f"MAX_RECEIPT_KB must be a whole number (got {value!r})") from exc
+    if kilobytes < 100:
+        raise ConfigError(f"MAX_RECEIPT_KB must be at least 100 (got {value!r})")
+    return kilobytes * 1024
+
+
+def exchange_rates_enabled() -> bool:
+    """Fetch the reference rates of the European Central Bank; EXCHANGE_RATES=off makes no requests
+    to the outside, and rates are entered by hand."""
+    return env_bool("EXCHANGE_RATES", True)
+
+
+def get_secrets_key() -> bytes:
+    """The key that encrypts bank details in the database (Fernet: 32 random bytes, url-safe
+    base64). From SECRETS_KEY or the file in SECRETS_KEY_FILE; it is not stored with the data, so
+    a copy of the database alone does not give them away."""
+    value = os.getenv("SECRETS_KEY", "").strip()
+    key_file = os.getenv("SECRETS_KEY_FILE", "").strip()
+    if key_file:
+        try:
+            value = Path(key_file).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise ConfigError(f"SECRETS_KEY_FILE cannot be read: {exc}") from exc
+    if not value:
+        raise ConfigError("SECRETS_KEY is not set; create one with: openssl rand -base64 32 | tr '+/' '-_'")
+    try:
+        key = base64.urlsafe_b64decode(value.encode("ascii"))
+    except (ValueError, UnicodeEncodeError) as exc:
+        raise ConfigError(
+            "SECRETS_KEY is not url-safe base64; create one with: openssl rand -base64 32 | tr '+/' '-_'"
+        ) from exc
+    if len(key) != 32:
+        raise ConfigError("SECRETS_KEY must be 32 bytes; create one with: openssl rand -base64 32 | tr '+/' '-_'")
+    return value.encode("ascii")
 
 
 MIN_INACTIVE_DELETE_MONTHS = 3
@@ -433,6 +499,11 @@ def validate() -> None:
     get_vorzimma_url()
     for name in LIMIT_NAMES:
         get_limit(name)
+    if receipts_enabled():
+        get_receipts_dir()
+    get_max_receipt_bytes()
+    exchange_rates_enabled()
+    get_secrets_key()
     get_inactive_delete_months()
     get_mail_settings()
     get_push_settings()

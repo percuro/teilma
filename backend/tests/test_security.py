@@ -40,7 +40,7 @@ class CsrfMiddlewareTest(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.previous = {k: os.environ.get(k) for k in ("CSRF_PROTECTION", "CORS_ORIGINS", "PUBLIC_URL")}
         os.environ["CSRF_PROTECTION"] = "true"
-        os.environ["PUBLIC_URL"] = "https://chores.example.org"
+        os.environ["PUBLIC_URL"] = "https://split.example.org"
         os.environ["CORS_ORIGINS"] = ""
 
     async def asyncTearDown(self):
@@ -72,9 +72,9 @@ class CsrfMiddlewareTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self._call("PUT", {}), 403)
         self.assertEqual(await self._call("PUT", {"X-App-CSRF": "1"}), 403)
         self.assertEqual(await self._call("PUT", {"X-App-CSRF": "1", "Origin": "https://evil.example"}), 403)
-        self.assertEqual(await self._call("PUT", {"X-App-CSRF": "1", "Origin": "https://chores.example.org"}), 200)
+        self.assertEqual(await self._call("PUT", {"X-App-CSRF": "1", "Origin": "https://split.example.org"}), 200)
         self.assertEqual(
-            await self._call("PUT", {"X-App-CSRF": "1", "Referer": "https://chores.example.org/history"}),
+            await self._call("PUT", {"X-App-CSRF": "1", "Referer": "https://split.example.org/history"}),
             200,
         )
 
@@ -110,7 +110,7 @@ class BodyLimitTest(unittest.TestCase):
         self.assertEqual(response.json()["detail"]["code"], "length_required")
 
     def test_uploads_are_exempt_under_the_api_mount(self):
-        """As served (app.web mounts the API at /api): a household export of more than 1 MB reaches
+        """As served (app.web mounts the API at /api): a photo of more than 1 MB reaches
         its route, which has its own limit, and other large requests are still refused."""
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
@@ -126,9 +126,8 @@ class BodyLimitTest(unittest.TestCase):
         body = b'{"format": "' + b"A" * (2 * 1024 * 1024) + b'"}'
         headers = {"Content-Type": "application/json"}
 
-        for path in ("/api/v1/groups/import/preview", "/api/v1/groups/import"):
-            response = client.post(path, content=body, headers=headers)
-            self.assertNotEqual(response.status_code, 413, response.text)
+        response = client.post("/api/v1/groups/1/entries/1/receipts", content=body, headers=headers)
+        self.assertEqual(response.status_code, 404, response.text)
         response = client.patch("/api/v1/auth/me", content=body, headers=headers)
         self.assertEqual(response.status_code, 413)
 

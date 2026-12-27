@@ -11,7 +11,7 @@ ROLE_MEMBER = "member"
 
 
 class Group(Base):
-    """A household: the people who share lists of chores."""
+    """The people who share expenses: a household, a trip, a circle of friends."""
 
     __tablename__ = "groups"
 
@@ -19,8 +19,10 @@ class Group(Base):
     name: Mapped[str] = mapped_column(String(80), nullable=False)
     # IANA time zone that defines "today" for this group; NULL = the instance's DEFAULT_TIMEZONE
     timezone: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    # Until this hour of the night it is still the day before (0 = the day ends at midnight)
-    day_end_hour: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # What balances are kept in; fixed as soon as there is an entry
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="EUR", server_default="EUR")
+    # Settle up with as few payments as possible, instead of everyone paying whom they owe
+    simplify: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="1")
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 
     memberships: Mapped[list["Membership"]] = relationship(back_populates="group", cascade="all, delete-orphan")
@@ -34,7 +36,7 @@ class Membership(Base):
     group_id: Mapped[int] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=False, index=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     role: Mapped[str] = mapped_column(String(16), nullable=False, default=ROLE_MEMBER)
-    # Members who left stay as the author of what they entered, but no longer see the household
+    # Members who left stay as the author of what they entered, but no longer see the group
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, server_default=func.now())
 

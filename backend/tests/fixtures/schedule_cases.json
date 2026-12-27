@@ -1,0 +1,434 @@
+[
+  {
+    "name": "monthly from 31 January",
+    "starts_on": "2026-01-31",
+    "unit": "month",
+    "every": 1,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-31",
+      "2026-04-30",
+      "2026-05-31"
+    ]
+  },
+  {
+    "name": "monthly from 31 January in a leap year",
+    "starts_on": "2028-01-31",
+    "unit": "month",
+    "every": 1,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2028-01-31",
+      "2028-02-29",
+      "2028-03-31",
+      "2028-04-30",
+      "2028-05-31"
+    ]
+  },
+  {
+    "name": "monthly from 30 January",
+    "starts_on": "2026-01-30",
+    "unit": "month",
+    "every": 1,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2026-01-30",
+      "2026-02-28",
+      "2026-03-30",
+      "2026-04-30",
+      "2026-05-30"
+    ]
+  },
+  {
+    "name": "monthly from 29 January",
+    "starts_on": "2027-01-29",
+    "unit": "month",
+    "every": 1,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2027-01-29",
+      "2027-02-28",
+      "2027-03-29",
+      "2027-04-29",
+      "2027-05-29"
+    ]
+  },
+  {
+    "name": "monthly from 29 February",
+    "starts_on": "2028-02-29",
+    "unit": "month",
+    "every": 1,
+    "ends_on": null,
+    "count": 14,
+    "expected": [
+      "2028-02-29",
+      "2028-03-29",
+      "2028-04-29",
+      "2028-05-29",
+      "2028-06-29",
+      "2028-07-29",
+      "2028-08-29",
+      "2028-09-29",
+      "2028-10-29",
+      "2028-11-29",
+      "2028-12-29",
+      "2029-01-29",
+      "2029-02-28",
+      "2029-03-29"
+    ]
+  },
+  {
+    "name": "monthly from 30 April",
+    "starts_on": "2026-04-30",
+    "unit": "month",
+    "every": 1,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2026-04-30",
+      "2026-05-30",
+      "2026-06-30",
+      "2026-07-30",
+      "2026-08-30"
+    ]
+  },
+  {
+    "name": "monthly across the year",
+    "starts_on": "2026-11-15",
+    "unit": "month",
+    "every": 1,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2026-11-15",
+      "2026-12-15",
+      "2027-01-15",
+      "2027-02-15",
+      "2027-03-15"
+    ]
+  },
+  {
+    "name": "every 2 months from 31 December",
+    "starts_on": "2026-12-31",
+    "unit": "month",
+    "every": 2,
+    "ends_on": null,
+    "count": 6,
+    "expected": [
+      "2026-12-31",
+      "2027-02-28",
+      "2027-04-30",
+      "2027-06-30",
+      "2027-08-31",
+      "2027-10-31"
+    ]
+  },
+  {
+    "name": "every 3 months from 30 November",
+    "starts_on": "2026-11-30",
+    "unit": "month",
+    "every": 3,
+    "ends_on": null,
+    "count": 6,
+    "expected": [
+      "2026-11-30",
+      "2027-02-28",
+      "2027-05-30",
+      "2027-08-30",
+      "2027-11-30",
+      "2028-02-29"
+    ]
+  },
+  {
+    "name": "every 5 months from 31 August",
+    "starts_on": "2026-08-31",
+    "unit": "month",
+    "every": 5,
+    "ends_on": null,
+    "count": 7,
+    "expected": [
+      "2026-08-31",
+      "2027-01-31",
+      "2027-06-30",
+      "2027-11-30",
+      "2028-04-30",
+      "2028-09-30",
+      "2029-02-28"
+    ]
+  },
+  {
+    "name": "every 12 months from 29 February",
+    "starts_on": "2024-02-29",
+    "unit": "month",
+    "every": 12,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2024-02-29",
+      "2025-02-28",
+      "2026-02-28",
+      "2027-02-28",
+      "2028-02-29"
+    ]
+  },
+  {
+    "name": "yearly from 29 February",
+    "starts_on": "2028-02-29",
+    "unit": "year",
+    "every": 1,
+    "ends_on": null,
+    "count": 6,
+    "expected": [
+      "2028-02-29",
+      "2029-02-28",
+      "2030-02-28",
+      "2031-02-28",
+      "2032-02-29",
+      "2033-02-28"
+    ]
+  },
+  {
+    "name": "yearly from 28 February",
+    "starts_on": "2027-02-28",
+    "unit": "year",
+    "every": 1,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2027-02-28",
+      "2028-02-28",
+      "2029-02-28",
+      "2030-02-28",
+      "2031-02-28"
+    ]
+  },
+  {
+    "name": "every 4 years from 29 February over 2100",
+    "starts_on": "2096-02-29",
+    "unit": "year",
+    "every": 4,
+    "ends_on": null,
+    "count": 4,
+    "expected": [
+      "2096-02-29",
+      "2100-02-28",
+      "2104-02-29",
+      "2108-02-29"
+    ]
+  },
+  {
+    "name": "every 2 years",
+    "starts_on": "2026-12-31",
+    "unit": "year",
+    "every": 2,
+    "ends_on": null,
+    "count": 4,
+    "expected": [
+      "2026-12-31",
+      "2028-12-31",
+      "2030-12-31",
+      "2032-12-31"
+    ]
+  },
+  {
+    "name": "every 12 years",
+    "starts_on": "2028-02-29",
+    "unit": "year",
+    "every": 12,
+    "ends_on": null,
+    "count": 3,
+    "expected": [
+      "2028-02-29",
+      "2040-02-29",
+      "2052-02-29"
+    ]
+  },
+  {
+    "name": "weekly across the year",
+    "starts_on": "2026-12-21",
+    "unit": "week",
+    "every": 1,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2026-12-21",
+      "2026-12-28",
+      "2027-01-04",
+      "2027-01-11",
+      "2027-01-18"
+    ]
+  },
+  {
+    "name": "weekly over 29 February",
+    "starts_on": "2028-02-15",
+    "unit": "week",
+    "every": 1,
+    "ends_on": null,
+    "count": 4,
+    "expected": [
+      "2028-02-15",
+      "2028-02-22",
+      "2028-02-29",
+      "2028-03-07"
+    ]
+  },
+  {
+    "name": "every 2 weeks",
+    "starts_on": "2026-01-31",
+    "unit": "week",
+    "every": 2,
+    "ends_on": null,
+    "count": 5,
+    "expected": [
+      "2026-01-31",
+      "2026-02-14",
+      "2026-02-28",
+      "2026-03-14",
+      "2026-03-28"
+    ]
+  },
+  {
+    "name": "every 12 weeks",
+    "starts_on": "2026-03-29",
+    "unit": "week",
+    "every": 12,
+    "ends_on": null,
+    "count": 6,
+    "expected": [
+      "2026-03-29",
+      "2026-06-21",
+      "2026-09-13",
+      "2026-12-06",
+      "2027-02-28",
+      "2027-05-23"
+    ]
+  },
+  {
+    "name": "ends exactly on a date",
+    "starts_on": "2026-01-31",
+    "unit": "month",
+    "every": 1,
+    "ends_on": "2026-04-30",
+    "count": 12,
+    "expected": [
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-31",
+      "2026-04-30"
+    ]
+  },
+  {
+    "name": "ends one day before a date",
+    "starts_on": "2026-01-31",
+    "unit": "month",
+    "every": 1,
+    "ends_on": "2026-04-29",
+    "count": 12,
+    "expected": [
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-31"
+    ]
+  },
+  {
+    "name": "ends exactly on a weekly date",
+    "starts_on": "2026-11-02",
+    "unit": "week",
+    "every": 1,
+    "ends_on": "2026-11-23",
+    "count": 10,
+    "expected": [
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23"
+    ]
+  },
+  {
+    "name": "ends one day before a weekly date",
+    "starts_on": "2026-11-02",
+    "unit": "week",
+    "every": 1,
+    "ends_on": "2026-11-22",
+    "count": 10,
+    "expected": [
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16"
+    ]
+  },
+  {
+    "name": "ends on the first date",
+    "starts_on": "2026-05-31",
+    "unit": "month",
+    "every": 1,
+    "ends_on": "2026-05-31",
+    "count": 5,
+    "expected": [
+      "2026-05-31"
+    ]
+  },
+  {
+    "name": "ends before it starts",
+    "starts_on": "2026-05-31",
+    "unit": "month",
+    "every": 1,
+    "ends_on": "2026-05-30",
+    "count": 5,
+    "expected": []
+  },
+  {
+    "name": "count reached before the end",
+    "starts_on": "2026-05-31",
+    "unit": "month",
+    "every": 1,
+    "ends_on": "2027-05-31",
+    "count": 2,
+    "expected": [
+      "2026-05-31",
+      "2026-06-30"
+    ]
+  },
+  {
+    "name": "yearly end one day before 28 February",
+    "starts_on": "2028-02-29",
+    "unit": "year",
+    "every": 1,
+    "ends_on": "2030-02-27",
+    "count": 10,
+    "expected": [
+      "2028-02-29",
+      "2029-02-28"
+    ]
+  },
+  {
+    "name": "yearly end on 28 February",
+    "starts_on": "2028-02-29",
+    "unit": "year",
+    "every": 1,
+    "ends_on": "2030-02-28",
+    "count": 10,
+    "expected": [
+      "2028-02-29",
+      "2029-02-28",
+      "2030-02-28"
+    ]
+  },
+  {
+    "name": "count of one",
+    "starts_on": "2026-01-31",
+    "unit": "year",
+    "every": 1,
+    "ends_on": null,
+    "count": 1,
+    "expected": [
+      "2026-01-31"
+    ]
+  }
+]

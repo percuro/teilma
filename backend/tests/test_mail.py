@@ -243,7 +243,7 @@ class LinksByMailTests(MailTestMixin, unittest.TestCase):
         self.assertTrue(response.json()["email_sent"])
         message = self.outbox.last()
         self.assertEqual(message["To"], "kim@example.org")
-        self.assertIn("Test household", message["Subject"])
+        self.assertIn("Test group", message["Subject"])
         self.assertIn("Alex", self.outbox.body(message))
         browser = self.env.client(None)
         accept(browser, self.outbox.link(), username="kim", password=PASSWORD)

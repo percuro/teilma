@@ -7,8 +7,8 @@ from app.errors import error_body
 
 # Everything except an upload is small JSON; 1 MB leaves room for big lists
 MAX_BODY_BYTES = 1024 * 1024
-# Uploads read their body in pieces and stop at their own limit (a household export)
-UPLOAD_PATHS = re.compile(r"^/v1/groups/import(/preview)?$")
+# Uploads read their body in pieces and stop at their own limit (receipt photos)
+UPLOAD_PATHS = re.compile(r"^/v1/groups/\d+/entries/\d+/receipts$")
 
 
 def route_path(scope) -> str:

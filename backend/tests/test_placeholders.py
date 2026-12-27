@@ -52,15 +52,15 @@ class PersonWithoutAccountTests(GroupSetupMixin, unittest.TestCase):
             response = self.alex.post(f"{self.base}/members", json={"display_name": "Emma"})
             self.assertEqual(code(response, 409), "limit_reached")
 
-    def test_household_with_only_placeholders_goes_with_the_last_account(self):
+    def test_group_with_only_placeholders_goes_with_the_last_account(self):
         self.add()
         self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": False})
         preview = self.alex.get("/v1/account/deletion-preview").json()
         self.assertEqual([g["id"] for g in preview["groups_deleted"]], [self.gid])
 
-    def test_deleting_the_household_removes_its_placeholders(self):
+    def test_deleting_the_group_removes_its_placeholders(self):
         self.add()
-        response = self.alex.request("DELETE", self.base, json={"name": "Test household"})
+        response = self.alex.request("DELETE", self.base, json={"name": "Test group"})
         self.assertEqual(response.status_code, 204, response.text)
         with self.env.SessionLocal() as db:
             self.assertEqual(db.query(User).filter(User.placeholder.is_(True)).count(), 0)
@@ -90,7 +90,7 @@ class PersonalLinkTests(GroupSetupMixin, unittest.TestCase):
         member = next(m for m in self.sam.get(self.base).json()["members"] if m["user_id"] == self.placeholder)
         self.assertIsNone(member["link_expires_at"])
         info = self.env.client(None).post("/v1/invites/inspect", json={"token": token_of(link["url"])}).json()
-        self.assertEqual((info["kind"], info["group_name"], info["member_name"]), ("group", "Test household", "Emma"))
+        self.assertEqual((info["kind"], info["group_name"], info["member_name"]), ("group", "Test group", "Emma"))
         newcomer = self.env.client(None)
         response = accept(newcomer, link["url"], username="emma", password=PASSWORD)
         self.assertEqual(response.json(), {"kind": "group", "group_id": self.gid})
@@ -113,7 +113,7 @@ class PersonalLinkTests(GroupSetupMixin, unittest.TestCase):
         with self.env.SessionLocal() as db:
             self.assertIsNone(db.get(User, self.placeholder))
 
-    def test_member_of_the_household_cannot_use_it(self):
+    def test_member_of_the_group_cannot_use_it(self):
         link = self.personal_link()
         self.assertEqual(code(accept(self.alex, link["url"]), 409), "already_in_group")
         response = accept(self.env.client(None), link["url"], username="emma", password=PASSWORD)

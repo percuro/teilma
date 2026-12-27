@@ -245,7 +245,7 @@ class OidcInvitationTest(OidcTestCase):
         super().setUp()
         self.env.create_user("alex", display_name="Alex", role="admin")
         self.alex = self.env.client("alex")
-        self.gid = self.alex.post("/v1/groups", json={"name": "Test household"}).json()["id"]
+        self.gid = self.alex.post("/v1/groups", json={"name": "Test group"}).json()["id"]
 
     def group_link(self, **body):
         return self.alex.post(f"/v1/groups/{self.gid}/invites", json=body or None).json()["url"]

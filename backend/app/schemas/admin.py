@@ -6,7 +6,7 @@ from app.schemas.auth import RoleLiteral
 
 
 class AdminUserRead(BaseModel):
-    """What an instance admin sees about an account: nothing from its households."""
+    """What an instance admin sees about an account: nothing from its groups."""
 
     id: int
     username: str

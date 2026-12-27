@@ -7,17 +7,20 @@ from sqlalchemy.orm import Session
 
 from app.config import get_default_timezone_name, get_invite_expiry_days, get_public_url, is_valid_timezone
 from app.errors import AppError
-from app.models.absence import Absence
 from app.models.api_token import ApiToken
 from app.models.audit import AuditEntry
+from app.models.entry import Entry, EntryPayer, EntryShare
 from app.models.group import ROLE_ADMIN, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
-from app.models.task import Completion, Task, TaskList, TaskRotation
+from app.models.receipt import Receipt
+from app.models.recurring import RecurringExpense
 from app.models.user import User
 from app.schemas.group import GroupUpdate
+from app.services import receipt_store
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import AuthService, utcnow
+from app.services.balance_service import balance_of
 from app.services.limits import check_new_group, check_new_member
 from app.services.placeholders import delete_orphans, new_placeholder
 
@@ -33,15 +36,20 @@ def groups_of(db: Session, user: User) -> list[dict]:
     return [{"id": group.id, "name": group.name, "role": membership.role} for membership, group in rows]
 
 
-def create_group(db: Session, user: User, name: str) -> Group:
+def create_group(db: Session, user: User, name: str, currency: str) -> Group:
     check_new_group(db, user.id)
-    group = Group(name=name.strip())
+    group = Group(name=name.strip(), currency=currency)
     db.add(group)
     db.flush()
     db.add(Membership(group_id=group.id, user_id=user.id, role=ROLE_ADMIN))
     db.commit()
     db.refresh(group)
     return group
+
+
+def has_entries(db: Session, group_id: int) -> bool:
+    """Deleted ones count: bringing one back must not put it into another currency."""
+    return db.scalar(select(Entry.id).where(Entry.group_id == group_id).limit(1)) is not None
 
 
 def group_read(ctx: GroupContext, today: date) -> dict:
@@ -59,7 +67,7 @@ def group_read(ctx: GroupContext, today: date) -> dict:
         ctx.db.query(Membership, User)
         .join(User, User.id == Membership.user_id)
         .filter(Membership.group_id == ctx.group.id)
-        # The order people were added in: stable, so lists and the distribution do not jump
+        # The order people were added in: stable, so lists do not jump
         .order_by(Membership.active.desc(), Membership.created_at, Membership.id)
         .all()
     )
@@ -68,8 +76,10 @@ def group_read(ctx: GroupContext, today: date) -> dict:
         "name": ctx.group.name,
         "timezone": ctx.group.timezone,
         "effective_timezone": ctx.group.timezone or get_default_timezone_name(),
-        "day_end_hour": ctx.group.day_end_hour,
         "today": today.isoformat(),
+        "currency": ctx.group.currency,
+        "currency_locked": has_entries(ctx.db, ctx.group.id),
+        "simplify": ctx.group.simplify,
         "my_role": ctx.membership.role,
         "members": [
             {
@@ -98,15 +108,21 @@ def update_group(ctx: GroupContext, data: GroupUpdate) -> None:
                 status.HTTP_422_UNPROCESSABLE_CONTENT, "timezone_invalid", "Unknown time zone", timezone=data.timezone
             )
         ctx.group.timezone = changes["timezone"] = data.timezone
-    if data.day_end_hour is not None:
-        ctx.group.day_end_hour = changes["day_end_hour"] = data.day_end_hour
+    if data.currency is not None and data.currency != ctx.group.currency:
+        if has_entries(ctx.db, ctx.group.id):
+            raise AppError(
+                status.HTTP_409_CONFLICT, "currency_locked", "The currency is fixed once the group has entries"
+            )
+        ctx.group.currency = changes["currency"] = data.currency
+    if data.simplify is not None and data.simplify != ctx.group.simplify:
+        ctx.group.simplify = changes["simplify"] = data.simplify
     if changes:
         record(ctx, "group", ctx.group.id, "update", changes)
     ctx.db.commit()
 
 
 def add_placeholder(ctx: GroupContext, display_name: str) -> int:
-    """A person without an account (e.g. a child); the admins can send them a personal link later."""
+    """A person without an account; the admins can send them a personal link later."""
     ctx.require_admin()
     check_new_member(ctx.db, ctx.group.id)
     person = new_placeholder(ctx.db, display_name)
@@ -147,6 +163,8 @@ def update_member(
         raise AppError(status.HTTP_409_CONFLICT, "member_has_account", "Only names of people without an account")
     if membership.user.placeholder and role == ROLE_ADMIN:
         raise AppError(status.HTTP_409_CONFLICT, "member_has_no_account", "People without an account cannot be admins")
+    if active is False and membership.active:
+        _check_settled(ctx, user_id)
     if active and not membership.active:
         check_new_member(ctx.db, ctx.group.id)
         check_new_group(ctx.db, user_id)
@@ -159,16 +177,31 @@ def update_member(
     ctx.db.flush()
     if count_admins(ctx.db, ctx.group.id) == 0:
         ctx.db.rollback()
-        raise AppError(status.HTTP_409_CONFLICT, "last_admin", "The household needs at least one admin")
+        raise AppError(status.HTTP_409_CONFLICT, "last_admin", "The group needs at least one admin")
     changes = {"role": role, "active": active}
     if display_name is not None:
         changes["display_name"] = display_name.strip()
     record(ctx, "member", user_id, "update", changes)
-    if active is not None:
-        # Whose turn it is skips members who left
-        from app.services.task_service import refresh_assignees
+    ctx.db.commit()
 
-        refresh_assignees(ctx)
+
+def _check_settled(ctx: GroupContext, user_id: int) -> None:
+    """Nobody disappears with money open: neither what they owe nor what they get."""
+    if balance := balance_of(ctx.db, ctx.group.id, user_id):
+        raise AppError(
+            status.HTTP_409_CONFLICT, "member_has_balance", "Settle this balance first", balance_cents=balance
+        )
+
+
+def leave(ctx: GroupContext) -> None:
+    """The logged-in person leaves the group by themselves."""
+    _check_settled(ctx, ctx.user.id)
+    ctx.membership.active = False
+    ctx.db.flush()
+    if count_admins(ctx.db, ctx.group.id) == 0:
+        ctx.db.rollback()
+        raise AppError(status.HTTP_409_CONFLICT, "last_admin", "The group needs at least one admin")
+    record(ctx, "member", ctx.user.id, "update", {"role": None, "active": False})
     ctx.db.commit()
 
 
@@ -180,12 +213,12 @@ def placeholder_of(ctx: GroupContext, user_id: int) -> User:
     if membership is None or not membership.user.placeholder:
         raise AppError(status.HTTP_404_NOT_FOUND, "member_not_found", "Member not found")
     if not membership.active:
-        raise AppError(status.HTTP_409_CONFLICT, "member_inactive", "Add the person to the household again first")
+        raise AppError(status.HTTP_409_CONFLICT, "member_inactive", "Add the person to the group again first")
     return membership.user
 
 
 def create_invite(ctx: GroupContext, placeholder_user_id: int | None = None, email: str | None = None) -> dict:
-    """One-time link into the household: PUBLIC_URL/invite#<token> (the token never reaches server logs).
+    """One-time link into the group: PUBLIC_URL/invite#<token> (the token never reaches server logs).
 
     With placeholder_user_id it is a personal link: whoever uses it becomes that member.
     """
@@ -214,20 +247,21 @@ def create_invite(ctx: GroupContext, placeholder_user_id: int | None = None, ema
 
 
 def delete_group_data(db: Session, group_id: int) -> None:
-    """Delete a household with everything in it, children first (the caller commits).
+    """Delete a group with everything in it, children first (the caller commits).
 
     Explicit order instead of relying on ON DELETE CASCADE: every table that belongs to a
-    household is listed here, so a new one cannot be forgotten silently
+    group is listed here, so a new one cannot be forgotten silently
     (tests/test_isolation.py checks the list against the models).
     """
     member_ids = list(db.scalars(select(Membership.user_id).where(Membership.group_id == group_id)))
-    # Keys for other apps reach only this household
+    # Keys that enter expenses reach only this group
     db.execute(delete(ApiToken).where(ApiToken.group_id == group_id))
-    db.execute(delete(Absence).where(Absence.group_id == group_id))
-    db.execute(delete(Completion).where(Completion.group_id == group_id))
-    db.execute(delete(TaskRotation).where(TaskRotation.group_id == group_id))
-    db.execute(delete(Task).where(Task.group_id == group_id))
-    db.execute(delete(TaskList).where(TaskList.group_id == group_id))
+    db.execute(delete(Receipt).where(Receipt.group_id == group_id))
+    receipt_store.remove_after_commit(db, group_id=group_id)
+    db.execute(delete(EntryPayer).where(EntryPayer.group_id == group_id))
+    db.execute(delete(EntryShare).where(EntryShare.group_id == group_id))
+    db.execute(delete(Entry).where(Entry.group_id == group_id))
+    db.execute(delete(RecurringExpense).where(RecurringExpense.group_id == group_id))
     db.execute(delete(AuditEntry).where(AuditEntry.group_id == group_id))
     db.execute(delete(IdempotencyKey).where(IdempotencyKey.group_id == group_id))
     db.execute(delete(Invite).where(Invite.group_id == group_id))
@@ -240,7 +274,7 @@ def delete_group(ctx: GroupContext, confirm_name: str) -> None:
     ctx.require_admin()
     if confirm_name.strip() != ctx.group.name.strip():
         raise AppError(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "group_name_mismatch", "The name does not match the household"
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "group_name_mismatch", "The name does not match the group"
         )
     delete_group_data(ctx.db, ctx.group.id)
     ctx.db.commit()

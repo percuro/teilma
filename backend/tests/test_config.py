@@ -6,6 +6,8 @@ from unittest import mock
 
 from app import config
 
+SECRETS_KEY = "dGVzdC1rZXktb2YtMzItYnl0ZXMtZm9yLWZlcm5ldCE="
+
 
 class ConfigTest(unittest.TestCase):
     def env(self, **values):
@@ -15,6 +17,7 @@ class ConfigTest(unittest.TestCase):
             "COOKIE_SECURE": "",
             "CSRF_PROTECTION": "",
             "DEFAULT_TIMEZONE": "",
+            "SECRETS_KEY": SECRETS_KEY,
         }
         base.update(values)
         return mock.patch.dict(os.environ, base)
@@ -22,6 +25,17 @@ class ConfigTest(unittest.TestCase):
     def test_public_url_required(self):
         with self.env(), self.assertRaises(config.ConfigError):
             config.validate()
+
+    def test_no_start_without_the_key_for_the_payment_details(self):
+        with self.env(PUBLIC_URL="https://split.example.org", SECRETS_KEY=""):
+            with self.assertRaisesRegex(config.ConfigError, "SECRETS_KEY is not set"):
+                config.validate()
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / "key"
+            file.write_text(SECRETS_KEY + "\n")
+            with self.env(PUBLIC_URL="https://split.example.org", SECRETS_KEY="", SECRETS_KEY_FILE=str(file)):
+                config.validate()
+                self.assertEqual(config.get_secrets_key(), SECRETS_KEY.encode())
 
     def test_vorzimma_url(self):
         with self.env():
@@ -33,17 +47,17 @@ class ConfigTest(unittest.TestCase):
                 config.validate()
 
     def test_public_url_validation(self):
-        for bad in ("chores.example.org", "ftp://x.org", "https://x.org/sub"):
+        for bad in ("split.example.org", "ftp://x.org", "https://x.org/sub"):
             with self.env(PUBLIC_URL=bad), self.assertRaises(config.ConfigError):
                 config.get_public_url()
-        with self.env(PUBLIC_URL="https://chores.example.org/"):
-            self.assertEqual(config.get_public_url(), "https://chores.example.org")
+        with self.env(PUBLIC_URL="https://split.example.org/"):
+            self.assertEqual(config.get_public_url(), "https://split.example.org")
 
     def test_secure_defaults(self):
-        with self.env(PUBLIC_URL="https://chores.example.org"):
+        with self.env(PUBLIC_URL="https://split.example.org"):
             self.assertTrue(config.csrf_enabled())
             self.assertTrue(config.cookie_secure())
-            self.assertEqual(config.get_allowed_origins(), ["https://chores.example.org"])
+            self.assertEqual(config.get_allowed_origins(), ["https://split.example.org"])
         with self.env(PUBLIC_URL="http://localhost:8000"):
             self.assertFalse(config.cookie_secure())
         with self.env(
@@ -94,13 +108,17 @@ class ConfigTest(unittest.TestCase):
             "API_DOCS": "enabled",
             "PASSWORD_LOGIN": "nein",
             "PUSH": "aus",
+            "RECEIPTS": "aus",
+            "EXCHANGE_RATES": "aus",
+            "MAX_RECEIPT_KB": "50",
+            "SECRETS_KEY": "geheim",
             "SESSION_IDLE_MINUTES": "30m",
             "SESSION_ABSOLUTE_HOURS": "0",
             "INVITE_EXPIRY_DAYS": "-1",
             "COOKIE_SAMESITE": "lox",
         }
         for name, value in cases.items():
-            with self.subTest(name=name), self.env(PUBLIC_URL="https://chores.example.org", **{name: value}):
+            with self.subTest(name=name), self.env(PUBLIC_URL="https://split.example.org", **{name: value}):
                 with self.assertRaises(config.ConfigError) as caught:
                     config.validate()
                 self.assertIn(name, str(caught.exception))
@@ -119,7 +137,7 @@ class ConfigTest(unittest.TestCase):
         with self.env(COOKIE_SAMESITE="Strict", SESSION_ABSOLUTE_HOURS="12"):
             self.assertEqual(config.get_cookie_samesite(), "strict")
             self.assertEqual(config.get_session_absolute_hours(), 12)
-        with self.env(PUBLIC_URL="https://chores.example.org", PUSH="off"):
+        with self.env(PUBLIC_URL="https://split.example.org", PUSH="off"):
             self.assertIsNone(config.get_push_settings())
 
 

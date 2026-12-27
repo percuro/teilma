@@ -15,11 +15,12 @@ from app.models.group import ROLE_ADMIN, ROLE_MEMBER, Group, Invite, Membership
 from app.models.idempotency import IdempotencyKey
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
-from app.models.push import PushSubscription, SentNotification
+from app.models.payout import PayoutDetails
+from app.models.push import PushSubscription
 from app.models.user import AUTH_OIDC, NO_PASSWORD, ROLE_USER, OidcIdentity, User
 from app.repositories.auth_repository import AuthRepository
 from app.schemas.auth import DeletionPreview, SessionRead
-from app.services import security_log
+from app.services import payout_service, security_log
 from app.services.auth_service import AccountError, AuthService, clear_session_cookie, require_password_login, utcnow
 from app.services.client_address import client_ip
 from app.services.devices import describe_user_agent
@@ -171,9 +172,9 @@ class AccountService:
         clear_session_cookie(response)
 
     def delete(self, user: User, *, actor: User | None = None, by: str = "self") -> None:
-        """Delete an account; what it entered in its households stays under an anonymous name.
+        """Delete an account; what it entered in its groups stays, with its balance, under an anonymous name.
 
-        - Households without another active member are deleted completely.
+        - Groups without another active member are deleted completely.
         - Where the account is the last admin, the longest-standing active member takes over.
         - Login, sessions, username, display name and language are removed.
         """
@@ -207,7 +208,7 @@ class AccountService:
         self.db.execute(delete(IdempotencyKey).where(IdempotencyKey.user_id == user.id))
         self.db.execute(delete(ApiToken).where(ApiToken.user_id == user.id))
         self.db.execute(delete(PushSubscription).where(PushSubscription.user_id == user.id))
-        self.db.execute(delete(SentNotification).where(SentNotification.user_id == user.id))
+        self.db.execute(delete(PayoutDetails).where(PayoutDetails.user_id == user.id))
         self.repository.delete_sessions(user.id, commit=False)
         # The provider's subject could otherwise still log in to the empty account
         self.db.execute(delete(OidcIdentity).where(OidcIdentity.user_id == user.id))
@@ -233,7 +234,7 @@ class AccountService:
             select(Membership).where(Membership.user_id == user.id, Membership.active.is_(True))
         ).all()
         for membership in own:
-            # Placeholders cannot look after a household, so they do not keep it alive
+            # Placeholders cannot look after a group, so they do not keep it alive
             others = self.db.scalars(
                 select(Membership)
                 .join(User, User.id == Membership.user_id)
@@ -259,8 +260,8 @@ class AccountService:
     def export(self, user: User) -> dict:
         """Everything stored about the account itself ("my data").
 
-        What a household shares (lists, tasks, who did what) belongs to the household and is
-        part of the household export."""
+        What a group shares (expenses, payments, receipts, the history) belongs to the group and is
+        part of the group export."""
         uid = user.id
         memberships = self.db.scalars(select(Membership).where(Membership.user_id == uid)).all()
 
@@ -297,9 +298,15 @@ class AccountService:
                 }
                 for membership in memberships
             ],
+            "payout": _payout_export(self.db, user),
             "notifications": notification_export(self.db, user),
             "security_log": security_log.export_rows(self.db, user),
         }
+
+
+def _payout_export(db: Session, user: User) -> dict:
+    details = payout_service.read_own(db, user)
+    return {name: details[name] for name in ("iban", "holder", "paypal")}
 
 
 def _oidc_export(link: OidcIdentity | None) -> dict | None:

@@ -42,10 +42,9 @@ def _read(db: Session, user: User, session_id: int) -> NotificationsRead:
         .group_by(PushSubscription.session_id)
     ).all()
     return NotificationsRead(
-        settings=notification_service.read_settings(db, user),
+        settings=notification_service.settings_of(user),
         this_device=any(sid == session_id for sid, _count in rows),
         devices=len(rows),
-        dependants=notification_service.dependants_of(db, user),
     )
 
 

@@ -19,8 +19,8 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature
 
 from app.config import get_push_settings
-from app.models.push import PushSubscription, SentNotification
-from app.services import notification_service, push
+from app.models.push import PushSubscription
+from app.services import push, recurring_service
 from app.services.push import b64url, b64url_decode, encrypt, endpoint_allowed, vapid_authorization
 from tests.support import PASSWORD, GroupSetupMixin
 from tests.test_accounts import code
@@ -102,7 +102,7 @@ class CryptoTest(unittest.TestCase):
         )
 
     def test_only_known_push_services(self):
-        env = {"PUBLIC_URL": "https://chores.example.org", "PUSH": "", "PUSH_ALLOWED_HOSTS": "push.example.net"}
+        env = {"PUBLIC_URL": "https://split.example.org", "PUSH": "", "PUSH_ALLOWED_HOSTS": "push.example.net"}
         with mock.patch.dict("os.environ", env):
             settings = get_push_settings()
         allowed = [
@@ -159,15 +159,13 @@ class SubscriptionTest(PushMixin, unittest.TestCase):
     def test_this_device_and_settings(self):
         state = self.alex.get("/v1/account/notifications").json()
         self.assertEqual((state["this_device"], state["devices"]), (True, 1))
-        defaults = {"digest": True, "digest_hour": 7, "digest_open": True, "assigned": True, "digest_for": []}
+        defaults = dict.fromkeys(("expenses", "changes", "payments", "recurring"), True)
         self.assertEqual(state["settings"], defaults)
         # Another login of alex does not receive anything yet
         other = self.env.client("alex")
         self.assertFalse(other.get("/v1/account/notifications").json()["this_device"])
-        changed = self.alex.put("/v1/account/notifications", json={"assigned": False, "digest_hour": 6}).json()
-        self.assertEqual(changed["settings"], {**defaults, "assigned": False, "digest_hour": 6})
-        bad = self.alex.put("/v1/account/notifications", json={"digest_hour": 24})
-        self.assertEqual(bad.status_code, 422)
+        changed = self.alex.put("/v1/account/notifications", json={"changes": False}).json()
+        self.assertEqual(changed["settings"], {**defaults, "changes": False})
 
     def test_refuses_unknown_services_and_broken_keys(self):
         device = Device("x")
@@ -203,7 +201,7 @@ class SubscriptionTest(PushMixin, unittest.TestCase):
         self.assertEqual(code(other.post("/v1/account/push-test"), 409), "push_not_subscribed")
         self.assertEqual(self.alex.post("/v1/account/push-test").status_code, 202)
         [message] = self.stub.messages(self.alex_device)
-        self.assertEqual(message["title"], "Benachrichtigungen funktionieren")
+        self.assertEqual(message["title"], "Mitteilungen funktionieren")
         self.assertEqual(self.stub.messages(self.sam_device), [])
         _endpoint, _body, headers = self.stub.sent[0]
         self.assertEqual(headers["Content-Encoding"], "aes128gcm")
@@ -239,15 +237,103 @@ class SubscriptionTest(PushMixin, unittest.TestCase):
         self.assertEqual(mine["devices"][0]["push_service"], "fcm.googleapis.com")
 
 
-class ReminderLoopTest(PushMixin, unittest.TestCase):
-    def test_round_sends_nothing_and_forgets_old_claims(self):
-        now = datetime(2026, 11, 24, 12, 0, tzinfo=UTC)
-        with self.db() as db:
-            db.add(SentNotification(user_id=self.alex_id, kind="test", ref_id=1, created_at=datetime(2026, 9, 1)))
-            db.add(SentNotification(user_id=self.alex_id, kind="test", ref_id=2, created_at=datetime(2026, 11, 20)))
-            db.commit()
-            self.assertEqual(notification_service.run_due(db, now), [])
-            self.assertEqual([row.ref_id for row in db.query(SentNotification)], [2])
+class EventTest(PushMixin, unittest.TestCase):
+    def texts(self, device: Device) -> list[str]:
+        """What arrived since the last question, without the no-break space before €."""
+        received = [f"{message['title']} | {message['body']}" for message in self.stub.messages(device)]
+        self.stub.sent = [sent for sent in self.stub.sent if sent[0] != device.endpoint]
+        return [text.replace("\N{NO-BREAK SPACE}", " ") for text in received]
+
+    def test_expenses_reach_everyone_in_them_but_whoever_did_it(self):
+        entry = self.expense({self.alex_id: 123450}, title="Heizöl")
+        self.assertEqual(self.stub.messages(self.sam_device)[0]["url"], f"/g/{self.gid}/entries/{entry['id']}")
+        self.assertEqual(
+            self.texts(self.sam_device),
+            ["Neue Ausgabe | Alex hat „Heizöl“ eingetragen: 1.234,50 €, dein Anteil 617,25 €."],
+        )
+        # Sam is taken out: told once more, not afterwards
+        url = f"{self.base}/entries/{entry['id']}"
+        body = self.expense_body({self.alex_id: 123450}, [self.alex_id], title="Heizöl")
+        changed = self.alex.put(f"{self.base}/expenses/{entry['id']}", json={**body, "version": entry["version"]})
+        self.assertEqual(changed.status_code, 200, changed.text)
+        self.assertEqual(
+            self.texts(self.sam_device),
+            ["Ausgabe geändert | Alex hat „Heizöl“ geändert: 1.234,50 €, du bist nicht beteiligt."],
+        )
+        self.sam.delete(url)
+        self.sam.post(f"{url}/restore")
+        self.assertEqual(
+            self.texts(self.alex_device),
+            [
+                "Ausgabe gelöscht | Sam hat „Heizöl“ gelöscht: 1.234,50 €.",
+                "Ausgabe wieder da | Sam hat „Heizöl“ zurückgeholt: 1.234,50 €, dein Anteil 1.234,50 €.",
+            ],
+        )
+        self.assertEqual(self.stub.sent, [])
+
+    def test_payments(self):
+        emma = self.add_person()
+        self.payment(self.sam_id, self.alex_id, 500, client=self.sam)
+        self.payment(emma, self.alex_id, 100, client=self.sam)
+        self.assertEqual(
+            self.texts(self.alex_device),
+            [
+                "Zahlung eingetragen | Sam hat eingetragen: 5,00 € von Sam an dich.",
+                "Zahlung eingetragen | Sam hat eingetragen: 1,00 € von Emma an dich.",
+            ],
+        )
+        self.assertEqual(self.stub.sent, [])
+
+    def test_in_english_with_the_group_for_someone_in_several(self):
+        self.alex.patch("/v1/auth/me", json={"locale": "en"})
+        self.alex.post("/v1/groups", json={"name": "Second"})
+        self.expense({self.sam_id: 100000}, client=self.sam, title="Rent")
+        self.assertEqual(
+            self.texts(self.alex_device),
+            ["New expense · Test group | Sam added “Rent”: €1,000.00, your share €500.00."],
+        )
+
+    def test_switches(self):
+        off = {"expenses": False, "changes": True, "payments": False, "recurring": True}
+        self.sam.put("/v1/account/notifications", json=off)
+        entry = self.expense({self.alex_id: 1000})
+        self.payment(self.sam_id, self.alex_id, 100)
+        self.assertEqual(self.texts(self.sam_device), [])
+        self.alex.delete(f"{self.base}/entries/{entry['id']}")
+        self.assertEqual(len(self.texts(self.sam_device)), 1)
+
+    def test_someone_who_has_left_hears_nothing(self):
+        entry = self.expense({self.alex_id: 1000}, [self.alex_id, self.sam_id])
+        self.payment(self.sam_id, self.alex_id, 500)
+        self.assertEqual(self.sam.post(f"{self.base}/leave").status_code, 204)
+        self.stub.sent.clear()
+        self.alex.delete(f"{self.base}/entries/{entry['id']}")
+        self.assertEqual(self.stub.sent, [])
+
+    def test_recurring(self):
+        expense = self.expense_body({self.alex_id: 80000}, title="Miete")
+        expense.pop("date")
+        body = {"expense": expense, "unit": "week", "starts_on": "2026-12-01"}
+        self.assertEqual(self.alex.post(f"{self.base}/recurring", json=body).status_code, 201)
+        self.assertEqual(self.stub.sent, [])
+
+        def run(*when: int) -> None:
+            with self.db() as db:
+                push.deliver(db, recurring_service.run_due(db, datetime(*when, tzinfo=UTC)))
+
+        # Two dates at once are one message, to everyone in it
+        run(2026, 12, 9, 12)
+        expected = ["Wiederkehrende Ausgabe | „Miete“ ist eingetragen: 800,00 €, dein Anteil 400,00 €."]
+        self.assertEqual((self.texts(self.alex_device), self.texts(self.sam_device)), (expected, expected))
+        self.payment(self.sam_id, self.alex_id, 80000)
+        self.sam.post(f"{self.base}/leave")
+        self.stub.sent.clear()
+        run(2026, 12, 16, 12)
+        self.assertEqual(
+            self.texts(self.alex_device),
+            ["Wiederkehrende Ausgabe pausiert | „Miete“: Jemand davon ist nicht mehr in der Gruppe. Bitte ansehen."],
+        )
+        run(2026, 12, 17, 12)
         self.assertEqual(self.stub.sent, [])
 
 

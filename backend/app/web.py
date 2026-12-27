@@ -21,7 +21,7 @@ from app import config
 from app.db.database import SessionLocal
 from app.main import app as api
 from app.middleware.security_headers import add_security_headers
-from app.services import inactive_accounts, notification_service, setup_service
+from app.services import inactive_accounts, rate_service, receipt_store, recurring_service, setup_service
 from app.services.background import ThreadRuns
 
 if not logging.getLogger().handlers:
@@ -33,10 +33,10 @@ logger = logging.getLogger("app")
 
 
 class HideSecrets(logging.Filter):
-    """What opens something stays out of the access log: a key in an address (the calendar
-    feed's ?key=) and the one-time code a login provider sends the browser back with."""
+    """What opens something stays out of the access log: the one-time code a login provider sends
+    the browser back with."""
 
-    _SECRET = re.compile(r"([?&](?:key|code|state)=)[^&\s]+")
+    _SECRET = re.compile(r"([?&](?:code|state)=)[^&\s]+")
 
     def filter(self, record: logging.LogRecord) -> bool:
         if isinstance(record.args, tuple):
@@ -91,33 +91,75 @@ async def lifespan(_app: FastAPI):
         logger.error("Configuration error: %s", exc)
         raise
     announce_setup_token()
-    reminders = asyncio.create_task(remind()) if config.push_enabled() else None
-    cleanup = asyncio.create_task(delete_inactive()) if config.get_inactive_delete_months() else None
+    tasks = [asyncio.create_task(enter_recurring())]
+    if config.exchange_rates_enabled():
+        tasks.append(asyncio.create_task(fetch_rates()))
+    if config.receipts_enabled():
+        tasks.append(asyncio.create_task(sweep_receipts()))
+    if config.get_inactive_delete_months():
+        tasks.append(asyncio.create_task(delete_inactive()))
     try:
         yield
     finally:
-        for task in (reminders, cleanup):
-            if task is not None:
-                task.cancel()
+        for task in tasks:
+            task.cancel()
         # A round that is busy (e.g. deleting an account) finishes instead of stopping halfway
-        await asyncio.gather(*(runs.wait() for runs in (REMINDER_RUNS, INACTIVE_RUNS)))
+        await asyncio.gather(*(runs.wait() for runs in (RECURRING_RUNS, RATE_RUNS, SWEEP_RUNS, INACTIVE_RUNS)))
 
 
-# Reminders by Web Push: one round a minute, in a thread so requests never wait for it.
-# Exactly one instance runs (SQLite), so there is no second loop to coordinate with.
-REMINDER_INTERVAL_SECONDS = 60
-REMINDER_RUNS = ThreadRuns("reminder")
+# Recurring expenses: one round a minute, in a thread so requests never wait for it. Exactly one
+# instance runs (SQLite), so there is no second loop to coordinate with.
+RECURRING_INTERVAL_SECONDS = 60
+RECURRING_RUNS = ThreadRuns("recurring expenses")
 
 
-async def remind() -> None:
+async def enter_recurring() -> None:
     while True:
-        await asyncio.sleep(REMINDER_INTERVAL_SECONDS)
+        await asyncio.sleep(RECURRING_INTERVAL_SECONDS)
         try:
-            await REMINDER_RUNS.run(notification_service.run_scheduled)
+            await RECURRING_RUNS.run(recurring_service.run_scheduled)
         except OperationalError:
-            logger.warning("Reminders skipped: database not ready")
+            logger.warning("Recurring expenses skipped: database not ready")
         except Exception:
-            logger.exception("Reminders failed")
+            logger.exception("Entering recurring expenses failed")
+
+
+# EXCHANGE_RATES: the reference rates of the European Central Bank, published on working days
+# around 16:00. The first round comes before the first recurring expenses need a rate.
+RATE_FIRST_DELAY_SECONDS = 5
+RATE_INTERVAL_SECONDS = 3 * 60 * 60
+RATE_RUNS = ThreadRuns("exchange rates")
+
+
+async def fetch_rates() -> None:
+    await asyncio.sleep(RATE_FIRST_DELAY_SECONDS)
+    while True:
+        try:
+            await RATE_RUNS.run(rate_service.run_scheduled)
+        except OperationalError:
+            logger.warning("Exchange rates skipped: database not ready")
+        except Exception:
+            logger.exception("Fetching exchange rates failed")
+        await asyncio.sleep(RATE_INTERVAL_SECONDS)
+
+
+# Photos nobody refers to (e.g. after a crash between file and row); the first round only after a
+# while, so a restart loop never runs it in quick succession
+SWEEP_FIRST_DELAY_SECONDS = 10 * 60
+SWEEP_INTERVAL_SECONDS = 60 * 60
+SWEEP_RUNS = ThreadRuns("receipt cleanup")
+
+
+async def sweep_receipts() -> None:
+    await asyncio.sleep(SWEEP_FIRST_DELAY_SECONDS)
+    while True:
+        try:
+            await SWEEP_RUNS.run(lambda: receipt_store.run_sweep(SessionLocal))
+        except OperationalError:
+            logger.warning("Receipt cleanup skipped: database not ready")
+        except Exception:
+            logger.exception("Receipt cleanup failed")
+        await asyncio.sleep(SWEEP_INTERVAL_SECONDS)
 
 
 # INACTIVE_DELETE_MONTHS: warn and delete unused accounts, once an hour (first round after

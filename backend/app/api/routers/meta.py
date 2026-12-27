@@ -10,6 +10,7 @@ from app.config import (
     get_vorzimma_url,
     mail_enabled,
     password_login_enabled,
+    receipts_enabled,
 )
 from app.db.database import get_db
 from app.schemas.invitation import MetaRead
@@ -31,6 +32,7 @@ def meta(db: Session = Depends(get_db)):
         links=get_operator_links(),
         limits=limits(),
         mail=mail_enabled(),
+        receipts=receipts_enabled(),
         vapid_public_key=push.vapid_public_key(db),
         inactive_delete_months=get_inactive_delete_months(),
         password_login=password_login_enabled(),

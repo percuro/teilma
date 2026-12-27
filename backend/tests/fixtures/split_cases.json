@@ -1,0 +1,2164 @@
+[
+  {
+    "name": "equal: 10.00 among three (spec example)",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 1000,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 3,
+        "amount": 1000
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 7,
+        "value": null
+      },
+      {
+        "id": 9,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 1000,
+      "payers": {
+        "3": 1000
+      },
+      "shares": {
+        "3": 333,
+        "7": 334,
+        "9": 333
+      }
+    }
+  },
+  {
+    "name": "equal: one person",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 999,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 5,
+        "amount": 999
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 999,
+      "payers": {
+        "5": 999
+      },
+      "shares": {
+        "5": 999
+      }
+    }
+  },
+  {
+    "name": "equal: two people, odd cent, first date",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 101,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 4,
+        "amount": 101
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 4,
+        "value": null
+      },
+      {
+        "id": 11,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 101,
+      "payers": {
+        "4": 101
+      },
+      "shares": {
+        "4": 50,
+        "11": 51
+      }
+    }
+  },
+  {
+    "name": "equal: two people, odd cent, next date",
+    "group_currency": "EUR",
+    "date": "2026-11-25",
+    "currency": "EUR",
+    "amount": 101,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 4,
+        "amount": 101
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 4,
+        "value": null
+      },
+      {
+        "id": 11,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 101,
+      "payers": {
+        "4": 101
+      },
+      "shares": {
+        "4": 51,
+        "11": 50
+      }
+    }
+  },
+  {
+    "name": "equal: three people, one cent left, 24th",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 1000,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 3,
+        "amount": 1000
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 9,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 7,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 1000,
+      "payers": {
+        "3": 1000
+      },
+      "shares": {
+        "3": 333,
+        "7": 334,
+        "9": 333
+      }
+    }
+  },
+  {
+    "name": "equal: three people, one cent left, 25th",
+    "group_currency": "EUR",
+    "date": "2026-11-25",
+    "currency": "EUR",
+    "amount": 1000,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 3,
+        "amount": 1000
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 9,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 7,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 1000,
+      "payers": {
+        "3": 1000
+      },
+      "shares": {
+        "3": 333,
+        "7": 333,
+        "9": 334
+      }
+    }
+  },
+  {
+    "name": "equal: three people, one cent left, 26th",
+    "group_currency": "EUR",
+    "date": "2026-11-26",
+    "currency": "EUR",
+    "amount": 1000,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 3,
+        "amount": 1000
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 9,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 7,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 1000,
+      "payers": {
+        "3": 1000
+      },
+      "shares": {
+        "3": 334,
+        "7": 333,
+        "9": 333
+      }
+    }
+  },
+  {
+    "name": "equal: three people, two cents left, wraps around",
+    "group_currency": "EUR",
+    "date": "2026-11-27",
+    "currency": "EUR",
+    "amount": 1001,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 9,
+        "amount": 1001
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 9,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 7,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 1001,
+      "payers": {
+        "9": 1001
+      },
+      "shares": {
+        "3": 334,
+        "7": 333,
+        "9": 334
+      }
+    }
+  },
+  {
+    "name": "equal: seven people, remainder 0",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 700,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 21,
+        "amount": 700
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 40,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 33,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 21,
+        "value": null
+      },
+      {
+        "id": 13,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 700,
+      "payers": {
+        "21": 700
+      },
+      "shares": {
+        "2": 100,
+        "5": 100,
+        "8": 100,
+        "13": 100,
+        "21": 100,
+        "33": 100,
+        "40": 100
+      }
+    }
+  },
+  {
+    "name": "equal: seven people, remainder 1",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 701,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 21,
+        "amount": 701
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 40,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 33,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 21,
+        "value": null
+      },
+      {
+        "id": 13,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 701,
+      "payers": {
+        "21": 701
+      },
+      "shares": {
+        "2": 100,
+        "5": 100,
+        "8": 100,
+        "13": 101,
+        "21": 100,
+        "33": 100,
+        "40": 100
+      }
+    }
+  },
+  {
+    "name": "equal: seven people, remainder 2",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 702,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 21,
+        "amount": 702
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 40,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 33,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 21,
+        "value": null
+      },
+      {
+        "id": 13,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 702,
+      "payers": {
+        "21": 702
+      },
+      "shares": {
+        "2": 100,
+        "5": 100,
+        "8": 100,
+        "13": 100,
+        "21": 101,
+        "33": 101,
+        "40": 100
+      }
+    }
+  },
+  {
+    "name": "equal: seven people, remainder 3",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 703,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 21,
+        "amount": 703
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 40,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 33,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 21,
+        "value": null
+      },
+      {
+        "id": 13,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 703,
+      "payers": {
+        "21": 703
+      },
+      "shares": {
+        "2": 101,
+        "5": 100,
+        "8": 100,
+        "13": 100,
+        "21": 100,
+        "33": 101,
+        "40": 101
+      }
+    }
+  },
+  {
+    "name": "equal: seven people, remainder 4",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 704,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 21,
+        "amount": 704
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 40,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 33,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 21,
+        "value": null
+      },
+      {
+        "id": 13,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 704,
+      "payers": {
+        "21": 704
+      },
+      "shares": {
+        "2": 101,
+        "5": 101,
+        "8": 101,
+        "13": 100,
+        "21": 100,
+        "33": 100,
+        "40": 101
+      }
+    }
+  },
+  {
+    "name": "equal: seven people, remainder 5",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 705,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 21,
+        "amount": 705
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 40,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 33,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 21,
+        "value": null
+      },
+      {
+        "id": 13,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 705,
+      "payers": {
+        "21": 705
+      },
+      "shares": {
+        "2": 101,
+        "5": 101,
+        "8": 101,
+        "13": 101,
+        "21": 101,
+        "33": 100,
+        "40": 100
+      }
+    }
+  },
+  {
+    "name": "equal: seven people, remainder 6",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 706,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 21,
+        "amount": 706
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 40,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 33,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 21,
+        "value": null
+      },
+      {
+        "id": 13,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 706,
+      "payers": {
+        "21": 706
+      },
+      "shares": {
+        "2": 100,
+        "5": 101,
+        "8": 101,
+        "13": 101,
+        "21": 101,
+        "33": 101,
+        "40": 101
+      }
+    }
+  },
+  {
+    "name": "equal: twelve people, eleven cents left",
+    "group_currency": "EUR",
+    "date": "2026-12-31",
+    "currency": "EUR",
+    "amount": 1211,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 14,
+        "amount": 1211
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 31,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 27,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      },
+      {
+        "id": 23,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 19,
+        "value": null
+      },
+      {
+        "id": 11,
+        "value": null
+      },
+      {
+        "id": 17,
+        "value": null
+      },
+      {
+        "id": 14,
+        "value": null
+      },
+      {
+        "id": 29,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 1211,
+      "payers": {
+        "14": 1211
+      },
+      "shares": {
+        "2": 101,
+        "3": 101,
+        "5": 101,
+        "8": 101,
+        "11": 101,
+        "14": 101,
+        "17": 101,
+        "19": 101,
+        "23": 101,
+        "27": 101,
+        "29": 101,
+        "31": 100
+      }
+    }
+  },
+  {
+    "name": "equal: amount smaller than number of people",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 3,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 6,
+        "amount": 3
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 6,
+        "value": null
+      },
+      {
+        "id": 1,
+        "value": null
+      },
+      {
+        "id": 12,
+        "value": null
+      },
+      {
+        "id": 4,
+        "value": null
+      },
+      {
+        "id": 9,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 3,
+      "payers": {
+        "6": 3
+      },
+      "shares": {
+        "1": 0,
+        "4": 0,
+        "6": 1,
+        "9": 1,
+        "12": 1
+      }
+    }
+  },
+  {
+    "name": "equal: one cent among twelve",
+    "group_currency": "EUR",
+    "date": "2027-01-01",
+    "currency": "EUR",
+    "amount": 1,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 100,
+        "amount": 1
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 100,
+        "value": null
+      },
+      {
+        "id": 101,
+        "value": null
+      },
+      {
+        "id": 102,
+        "value": null
+      },
+      {
+        "id": 103,
+        "value": null
+      },
+      {
+        "id": 104,
+        "value": null
+      },
+      {
+        "id": 105,
+        "value": null
+      },
+      {
+        "id": 106,
+        "value": null
+      },
+      {
+        "id": 107,
+        "value": null
+      },
+      {
+        "id": 108,
+        "value": null
+      },
+      {
+        "id": 109,
+        "value": null
+      },
+      {
+        "id": 110,
+        "value": null
+      },
+      {
+        "id": 111,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 1,
+      "payers": {
+        "100": 1
+      },
+      "shares": {
+        "100": 0,
+        "101": 0,
+        "102": 0,
+        "103": 1,
+        "104": 0,
+        "105": 0,
+        "106": 0,
+        "107": 0,
+        "108": 0,
+        "109": 0,
+        "110": 0,
+        "111": 0
+      }
+    }
+  },
+  {
+    "name": "equal: payer does not share",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 1000,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 50,
+        "amount": 1000
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 7,
+        "value": null
+      },
+      {
+        "id": 9,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 1000,
+      "payers": {
+        "50": 1000
+      },
+      "shares": {
+        "3": 333,
+        "7": 334,
+        "9": 333
+      }
+    }
+  },
+  {
+    "name": "equal: leap day",
+    "group_currency": "EUR",
+    "date": "2028-02-29",
+    "currency": "EUR",
+    "amount": 100,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 2,
+        "amount": 100
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 100,
+      "payers": {
+        "2": 100
+      },
+      "shares": {
+        "2": 33,
+        "3": 34,
+        "5": 33
+      }
+    }
+  },
+  {
+    "name": "payers: two with odd cents, three share",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 1000,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 9,
+        "amount": 333
+      },
+      {
+        "id": 3,
+        "amount": 667
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 7,
+        "value": null
+      },
+      {
+        "id": 9,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 1000,
+      "payers": {
+        "3": 667,
+        "9": 333
+      },
+      "shares": {
+        "3": 333,
+        "7": 334,
+        "9": 333
+      }
+    }
+  },
+  {
+    "name": "payers: three equal payments, one payer has no share",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 100,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 8,
+        "amount": 33
+      },
+      {
+        "id": 2,
+        "amount": 33
+      },
+      {
+        "id": 5,
+        "amount": 34
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 11,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 100,
+      "payers": {
+        "2": 33,
+        "5": 34,
+        "8": 33
+      },
+      "shares": {
+        "2": 33,
+        "8": 34,
+        "11": 33
+      }
+    }
+  },
+  {
+    "name": "payers: nobody who pays shares",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 2501,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 20,
+        "amount": 1
+      },
+      {
+        "id": 10,
+        "amount": 2500
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 1,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 4,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 2501,
+      "payers": {
+        "10": 2500,
+        "20": 1
+      },
+      "shares": {
+        "1": 625,
+        "2": 626,
+        "3": 625,
+        "4": 625
+      }
+    }
+  },
+  {
+    "name": "amounts: same currency",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 2500,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 4,
+        "amount": 2500
+      }
+    ],
+    "method": "amounts",
+    "shares": [
+      {
+        "id": 12,
+        "value": 1
+      },
+      {
+        "id": 4,
+        "value": 1499
+      },
+      {
+        "id": 8,
+        "value": 1000
+      }
+    ],
+    "expected": {
+      "total": 2500,
+      "payers": {
+        "4": 2500
+      },
+      "shares": {
+        "4": 1499,
+        "8": 1000,
+        "12": 1
+      }
+    }
+  },
+  {
+    "name": "amounts: very large",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 1000000000000,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 7,
+        "amount": 333333333333
+      },
+      {
+        "id": 2,
+        "amount": 666666666667
+      }
+    ],
+    "method": "amounts",
+    "shares": [
+      {
+        "id": 7,
+        "value": 1
+      },
+      {
+        "id": 2,
+        "value": 999999999998
+      },
+      {
+        "id": 5,
+        "value": 1
+      }
+    ],
+    "expected": {
+      "total": 1000000000000,
+      "payers": {
+        "2": 666666666667,
+        "7": 333333333333
+      },
+      "shares": {
+        "2": 999999999998,
+        "5": 1,
+        "7": 1
+      }
+    }
+  },
+  {
+    "name": "percent: 33.33/33.33/33.34 of 1.00",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 100,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 1,
+        "amount": 100
+      }
+    ],
+    "method": "percent",
+    "shares": [
+      {
+        "id": 3,
+        "value": 3334
+      },
+      {
+        "id": 1,
+        "value": 3333
+      },
+      {
+        "id": 2,
+        "value": 3333
+      }
+    ],
+    "expected": {
+      "total": 100,
+      "payers": {
+        "1": 100
+      },
+      "shares": {
+        "1": 33,
+        "2": 33,
+        "3": 34
+      }
+    }
+  },
+  {
+    "name": "percent: 33.33/33.33/33.34 of 100.01",
+    "group_currency": "EUR",
+    "date": "2026-11-25",
+    "currency": "EUR",
+    "amount": 10001,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 2,
+        "amount": 10001
+      }
+    ],
+    "method": "percent",
+    "shares": [
+      {
+        "id": 1,
+        "value": 3333
+      },
+      {
+        "id": 2,
+        "value": 3333
+      },
+      {
+        "id": 3,
+        "value": 3334
+      }
+    ],
+    "expected": {
+      "total": 10001,
+      "payers": {
+        "2": 10001
+      },
+      "shares": {
+        "1": 3333,
+        "2": 3333,
+        "3": 3335
+      }
+    }
+  },
+  {
+    "name": "percent: 50/50 tie on odd cent",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 1,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 6,
+        "amount": 1
+      }
+    ],
+    "method": "percent",
+    "shares": [
+      {
+        "id": 6,
+        "value": 5000
+      },
+      {
+        "id": 2,
+        "value": 5000
+      }
+    ],
+    "expected": {
+      "total": 1,
+      "payers": {
+        "6": 1
+      },
+      "shares": {
+        "2": 0,
+        "6": 1
+      }
+    }
+  },
+  {
+    "name": "percent: 0.01 and 99.99",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 1234,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 1,
+        "amount": 1234
+      }
+    ],
+    "method": "percent",
+    "shares": [
+      {
+        "id": 1,
+        "value": 1
+      },
+      {
+        "id": 2,
+        "value": 9999
+      }
+    ],
+    "expected": {
+      "total": 1234,
+      "payers": {
+        "1": 1234
+      },
+      "shares": {
+        "1": 0,
+        "2": 1234
+      }
+    }
+  },
+  {
+    "name": "percent: one person 100",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 777,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 2,
+        "amount": 777
+      }
+    ],
+    "method": "percent",
+    "shares": [
+      {
+        "id": 9,
+        "value": 10000
+      }
+    ],
+    "expected": {
+      "total": 777,
+      "payers": {
+        "2": 777
+      },
+      "shares": {
+        "9": 777
+      }
+    }
+  },
+  {
+    "name": "shares: 0.5, 1 and 1.5",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 1000,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 17,
+        "amount": 1000
+      }
+    ],
+    "method": "shares",
+    "shares": [
+      {
+        "id": 17,
+        "value": 150
+      },
+      {
+        "id": 3,
+        "value": 50
+      },
+      {
+        "id": 11,
+        "value": 100
+      }
+    ],
+    "expected": {
+      "total": 1000,
+      "payers": {
+        "17": 1000
+      },
+      "shares": {
+        "3": 167,
+        "11": 333,
+        "17": 500
+      }
+    }
+  },
+  {
+    "name": "shares: 1.5 and 0.5 with a tie",
+    "group_currency": "EUR",
+    "date": "2026-11-27",
+    "currency": "EUR",
+    "amount": 1002,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 2,
+        "amount": 1002
+      }
+    ],
+    "method": "shares",
+    "shares": [
+      {
+        "id": 2,
+        "value": 150
+      },
+      {
+        "id": 4,
+        "value": 50
+      },
+      {
+        "id": 6,
+        "value": 150
+      },
+      {
+        "id": 8,
+        "value": 50
+      }
+    ],
+    "expected": {
+      "total": 1002,
+      "payers": {
+        "2": 1002
+      },
+      "shares": {
+        "2": 376,
+        "4": 125,
+        "6": 376,
+        "8": 125
+      }
+    }
+  },
+  {
+    "name": "shares: 0.01 against 1000",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 100,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 1,
+        "amount": 100
+      }
+    ],
+    "method": "shares",
+    "shares": [
+      {
+        "id": 1,
+        "value": 100000
+      },
+      {
+        "id": 2,
+        "value": 1
+      }
+    ],
+    "expected": {
+      "total": 100,
+      "payers": {
+        "1": 100
+      },
+      "shares": {
+        "1": 100,
+        "2": 0
+      }
+    }
+  },
+  {
+    "name": "shares: very large amount",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 999999999999,
+    "rate": null,
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 5,
+        "amount": 999999999999
+      }
+    ],
+    "method": "shares",
+    "shares": [
+      {
+        "id": 5,
+        "value": 100
+      },
+      {
+        "id": 6,
+        "value": 200
+      },
+      {
+        "id": 7,
+        "value": 400
+      }
+    ],
+    "expected": {
+      "total": 999999999999,
+      "payers": {
+        "5": 999999999999
+      },
+      "shares": {
+        "5": 142857142857,
+        "6": 285714285714,
+        "7": 571428571428
+      }
+    }
+  },
+  {
+    "name": "JPY to EUR: half a cent rounds up",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "JPY",
+    "amount": 100,
+    "rate": "0.00605",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 4,
+        "amount": 100
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 4,
+        "value": null
+      },
+      {
+        "id": 5,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 61,
+      "payers": {
+        "4": 61
+      },
+      "shares": {
+        "4": 30,
+        "5": 31
+      }
+    }
+  },
+  {
+    "name": "JPY to EUR: rate with many digits, several payers",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "JPY",
+    "amount": 10000,
+    "rate": "0.006123456789",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 3,
+        "amount": 3333
+      },
+      {
+        "id": 1,
+        "amount": 6667
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 1,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 6123,
+      "payers": {
+        "1": 4082,
+        "3": 2041
+      },
+      "shares": {
+        "1": 2041,
+        "2": 2041,
+        "3": 2041
+      }
+    }
+  },
+  {
+    "name": "KWD to EUR: 1.5 cents rounds to 2",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "KWD",
+    "amount": 5,
+    "rate": "3",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 1,
+        "amount": 5
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 1,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 2,
+      "payers": {
+        "1": 2
+      },
+      "shares": {
+        "1": 1,
+        "2": 0,
+        "3": 1
+      }
+    }
+  },
+  {
+    "name": "KWD to EUR: amounts method",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "KWD",
+    "amount": 12345,
+    "rate": "2.987",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 2,
+        "amount": 12000
+      },
+      {
+        "id": 9,
+        "amount": 345
+      }
+    ],
+    "method": "amounts",
+    "shares": [
+      {
+        "id": 9,
+        "value": 345
+      },
+      {
+        "id": 2,
+        "value": 2000
+      },
+      {
+        "id": 5,
+        "value": 10000
+      }
+    ],
+    "expected": {
+      "total": 3687,
+      "payers": {
+        "2": 3584,
+        "9": 103
+      },
+      "shares": {
+        "2": 597,
+        "5": 2987,
+        "9": 103
+      }
+    }
+  },
+  {
+    "name": "EUR to JPY: half a yen rounds up",
+    "group_currency": "JPY",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 100,
+    "rate": "162.5",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 8,
+        "amount": 100
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 9,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 163,
+      "payers": {
+        "8": 163
+      },
+      "shares": {
+        "8": 81,
+        "9": 82
+      }
+    }
+  },
+  {
+    "name": "EUR to JPY: percent",
+    "group_currency": "JPY",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 4999,
+    "rate": "163.27",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 1,
+        "amount": 4999
+      }
+    ],
+    "method": "percent",
+    "shares": [
+      {
+        "id": 1,
+        "value": 2500
+      },
+      {
+        "id": 2,
+        "value": 2500
+      },
+      {
+        "id": 3,
+        "value": 5000
+      }
+    ],
+    "expected": {
+      "total": 8162,
+      "payers": {
+        "1": 8162
+      },
+      "shares": {
+        "1": 2041,
+        "2": 2040,
+        "3": 4081
+      }
+    }
+  },
+  {
+    "name": "HUF to EUR: tiny rate, shares",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "HUF",
+    "amount": 1234567,
+    "rate": "0.002451",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 3,
+        "amount": 1234567
+      }
+    ],
+    "method": "shares",
+    "shares": [
+      {
+        "id": 3,
+        "value": 100
+      },
+      {
+        "id": 4,
+        "value": 250
+      }
+    ],
+    "expected": {
+      "total": 3026,
+      "payers": {
+        "3": 3026
+      },
+      "shares": {
+        "3": 865,
+        "4": 2161
+      }
+    }
+  },
+  {
+    "name": "EUR to KWD: three decimals in the group",
+    "group_currency": "KWD",
+    "date": "2026-11-24",
+    "currency": "EUR",
+    "amount": 1001,
+    "rate": "0.33455",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 2,
+        "amount": 1001
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 1,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 3349,
+      "payers": {
+        "2": 3349
+      },
+      "shares": {
+        "1": 1116,
+        "2": 1117,
+        "3": 1116
+      }
+    }
+  },
+  {
+    "name": "entered total: bank charge, amounts method",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "USD",
+    "amount": 3000,
+    "rate": null,
+    "entered_total": 2857,
+    "payers": [
+      {
+        "id": 1,
+        "amount": 1000
+      },
+      {
+        "id": 2,
+        "amount": 2000
+      }
+    ],
+    "method": "amounts",
+    "shares": [
+      {
+        "id": 1,
+        "value": 500
+      },
+      {
+        "id": 2,
+        "value": 1000
+      },
+      {
+        "id": 3,
+        "value": 1500
+      }
+    ],
+    "expected": {
+      "total": 2857,
+      "payers": {
+        "1": 952,
+        "2": 1905
+      },
+      "shares": {
+        "1": 476,
+        "2": 952,
+        "3": 1429
+      }
+    }
+  },
+  {
+    "name": "entered total: JPY to EUR, equal",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "JPY",
+    "amount": 5000,
+    "rate": null,
+    "entered_total": 3101,
+    "payers": [
+      {
+        "id": 7,
+        "amount": 5000
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 7,
+        "value": null
+      },
+      {
+        "id": 8,
+        "value": null
+      },
+      {
+        "id": 9,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 3101,
+      "payers": {
+        "7": 3101
+      },
+      "shares": {
+        "7": 1034,
+        "8": 1033,
+        "9": 1034
+      }
+    }
+  },
+  {
+    "name": "entered total: smaller than number of people",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "HUF",
+    "amount": 1000,
+    "rate": null,
+    "entered_total": 2,
+    "payers": [
+      {
+        "id": 2,
+        "amount": 500
+      },
+      {
+        "id": 1,
+        "amount": 500
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 1,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      },
+      {
+        "id": 4,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 2,
+      "payers": {
+        "1": 1,
+        "2": 1
+      },
+      "shares": {
+        "1": 0,
+        "2": 0,
+        "3": 1,
+        "4": 1
+      }
+    }
+  },
+  {
+    "name": "converted: very large",
+    "group_currency": "EUR",
+    "date": "2026-11-24",
+    "currency": "USD",
+    "amount": 1000000000000,
+    "rate": "0.9512937595",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 1,
+        "amount": 1000000000000
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 1,
+        "value": null
+      },
+      {
+        "id": 2,
+        "value": null
+      },
+      {
+        "id": 3,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 951293759500,
+      "payers": {
+        "1": 951293759500
+      },
+      "shares": {
+        "1": 317097919833,
+        "2": 317097919834,
+        "3": 317097919833
+      }
+    }
+  },
+  {
+    "name": "CHF to CZK: exact half",
+    "group_currency": "CZK",
+    "date": "2026-11-24",
+    "currency": "CHF",
+    "amount": 1,
+    "rate": "26.5",
+    "entered_total": null,
+    "payers": [
+      {
+        "id": 5,
+        "amount": 1
+      }
+    ],
+    "method": "equal",
+    "shares": [
+      {
+        "id": 5,
+        "value": null
+      },
+      {
+        "id": 6,
+        "value": null
+      }
+    ],
+    "expected": {
+      "total": 27,
+      "payers": {
+        "5": 27
+      },
+      "shares": {
+        "5": 13,
+        "6": 14
+      }
+    }
+  }
+]

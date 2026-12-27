@@ -99,6 +99,7 @@ class OperatorLinks(BaseModel):
 class Limits(BaseModel):
     groups_per_user: int | None
     members_per_group: int | None
+    receipt_mb_per_group: int | None
 
 
 class MetaRead(BaseModel):
@@ -109,6 +110,8 @@ class MetaRead(BaseModel):
     limits: Limits
     # E-mail is set up: forgotten password, addresses, links by mail
     mail: bool
+    # Receipt photos can be attached (RECEIPTS)
+    receipts: bool
     # Web Push: the key for PushManager.subscribe(); None = push notifications are off
     vapid_public_key: str | None = None
     # Accounts unused for this many months are deleted (after a warning); None = never
@@ -116,5 +119,5 @@ class MetaRead(BaseModel):
     # Passwords can be used (PASSWORD_LOGIN), and the OIDC provider if one is set up
     password_login: bool = True
     oidc: OidcMeta | None = None
-    # The household's overview (VORZIMMA_URL); opened from there, a link leads back
+    # The overview of all apps (VORZIMMA_URL); opened from there, a link leads back
     vorzimma_url: str | None = None

@@ -1,4 +1,4 @@
-"""Households: creating, inviting, roles, settings, and the errors the interface translates."""
+"""Groups: creating, inviting, roles, settings, and the errors the interface translates."""
 
 import unittest
 
@@ -9,30 +9,30 @@ from app.main import app
 from tests.support import PASSWORD, TEST_ORIGIN, ApiTestEnvironment, GroupSetupMixin, accept, token_of
 
 
-class HouseholdTests(GroupSetupMixin, unittest.TestCase):
-    def test_me_lists_households(self):
+class GroupTests(GroupSetupMixin, unittest.TestCase):
+    def test_me_lists_groups(self):
         me = self.sam.get("/v1/auth/me").json()
         self.assertEqual(me["display_name"], "Sam")
-        self.assertEqual(me["groups"], [{"id": self.gid, "name": "Test household", "role": "member"}])
+        self.assertEqual(me["groups"], [{"id": self.gid, "name": "Test group", "role": "member"}])
 
     def test_invite_is_single_use(self):
         invite = self.alex.post(f"{self.base}/invites").json()
         info = self.env.client(None).post("/v1/invites/inspect", json={"token": token_of(invite["url"])}).json()
-        self.assertEqual((info["kind"], info["group_name"]), ("group", "Test household"))
+        self.assertEqual((info["kind"], info["group_name"]), ("group", "Test group"))
         first = accept(self.env.client(None), invite["url"], username="kim", display_name="Kim", password=PASSWORD)
         self.assertEqual(first.json(), {"kind": "group", "group_id": self.gid})
         second = accept(self.env.client(None), invite["url"], username="eve", display_name="Eve", password=PASSWORD)
         self.assertEqual(second.status_code, 404)
         self.assertEqual(second.json()["detail"]["code"], "invite_invalid")
 
-    def test_members_cannot_invite_or_change_the_household(self):
+    def test_members_cannot_invite_or_change_the_group(self):
         self.assertEqual(self.sam.post(f"{self.base}/invites").status_code, 403)
         self.assertEqual(self.sam.patch(self.base, json={"name": "Mine"}).status_code, 403)
         self.assertEqual(
             self.sam.patch(f"{self.base}/members/{self.alex_id}", json={"role": "member"}).status_code, 403
         )
 
-    def test_foreign_household_is_invisible(self):
+    def test_foreign_group_is_invisible(self):
         self.env.create_user("eve")
         eve = self.env.client("eve")
         self.assertEqual(eve.get(self.base).status_code, 404)
@@ -43,7 +43,7 @@ class HouseholdTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json()["detail"]["code"], "last_admin")
 
-    def test_member_who_left_no_longer_sees_the_household(self):
+    def test_member_who_left_no_longer_sees_the_group(self):
         left = self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": False})
         self.assertEqual(left.status_code, 200, left.text)
         self.assertEqual(self.sam.get(self.base).status_code, 404)
@@ -63,7 +63,7 @@ class HouseholdTests(GroupSetupMixin, unittest.TestCase):
     def test_changes_are_in_the_audit_log(self):
         self.alex.patch(self.base, json={"name": "Kitchen"})
         self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"role": "admin"})
-        entries = self.sam.get(f"{self.base}/audit").json()
+        entries = self.sam.get(f"{self.base}/audit").json()["items"]
         self.assertEqual(
             {(entry["entity"], entry["action"]) for entry in entries},
             {("invite", "create"), ("group", "update"), ("member", "update")},

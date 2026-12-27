@@ -1,15 +1,20 @@
-"""Everything a household keeps, as one JSON document."""
+"""Everything a group keeps as one JSON document, and its entries as a table."""
+
+import csv
+import io
+import json
 
 from sqlalchemy import select
 
 from app import __version__
-from app.models.absence import Absence
-from app.models.task import Completion, Task, TaskList
+from app.models.entry import KIND_PAYMENT, Entry
+from app.models.recurring import RecurringExpense
 from app.services.access import GroupContext
 from app.services.auth_service import utcnow
-from app.services.task_service import absence_read, completion_read, list_read
+from app.services.entry_service import read
+from app.services.money import amount_text
 
-EXPORT_FORMAT = "household-export/1"
+EXPORT_FORMAT = "group-export/1"
 
 
 def _plain(value):
@@ -23,77 +28,164 @@ def _plain(value):
     return value
 
 
-def household(ctx: GroupContext) -> dict:
+def _members(ctx: GroupContext) -> list:
+    return sorted(ctx.group.memberships, key=lambda m: (m.created_at, m.id))
+
+
+def _entries(ctx: GroupContext):
+    return ctx.db.scalars(select(Entry).where(Entry.group_id == ctx.group.id).order_by(Entry.date, Entry.id))
+
+
+def group_json(ctx: GroupContext) -> dict:
     group = ctx.group
     return _plain(
         {
             "format": EXPORT_FORMAT,
             "app_version": __version__,
             "exported_at": utcnow(),
-            "household": {"name": group.name, "timezone": group.timezone, "day_end_hour": group.day_end_hour},
+            "group": {
+                "name": group.name,
+                "timezone": group.timezone,
+                "currency": group.currency,
+                "simplify": group.simplify,
+            },
             "members": [
                 {
                     "id": membership.user_id,
                     "name": membership.user.display_name,
                     "role": membership.role,
                     "active": membership.active,
-                    # A person without an account, e.g. a child
+                    # A person without an account
                     "placeholder": membership.user.placeholder,
                 }
-                for membership in sorted(group.memberships, key=lambda m: (m.created_at, m.id))
+                for membership in _members(ctx)
             ],
-            "lists": [
-                list_read(task_list)
-                for task_list in ctx.db.scalars(
-                    select(TaskList).where(TaskList.group_id == group.id).order_by(TaskList.position, TaskList.id)
-                )
+            # Deleted ones included (deleted_at); amounts in hundredths, or whatever the smallest
+            # unit of the currency is
+            "entries": [
+                {
+                    **read(entry),
+                    "receipts": [
+                        {"id": receipt.id, "content_type": receipt.content_type, "bytes": receipt.bytes}
+                        for receipt in entry.receipts
+                    ],
+                }
+                for entry in _entries(ctx)
             ],
-            "tasks": [
-                _task(task) for task in ctx.db.scalars(select(Task).where(Task.group_id == group.id).order_by(Task.id))
-            ],
-            # Who is away when (user_id null: the whole household)
-            "absences": [
-                absence_read(absence)
-                for absence in ctx.db.scalars(
-                    select(Absence).where(Absence.group_id == group.id).order_by(Absence.from_on, Absence.id)
-                )
-            ],
-            "completions": [
-                completion_read(completion)
-                for completion in ctx.db.scalars(
-                    select(Completion).where(Completion.group_id == group.id).order_by(Completion.id)
+            "recurring": [
+                {
+                    "id": recurring.id,
+                    "expense": json.loads(recurring.template),
+                    "unit": recurring.unit,
+                    "every": recurring.every,
+                    "starts_on": recurring.starts_on,
+                    "ends_on": recurring.ends_on,
+                    "next_on": recurring.next_on,
+                    "paused_at": recurring.paused_at,
+                    "created_by": recurring.created_by,
+                }
+                for recurring in ctx.db.scalars(
+                    select(RecurringExpense).where(RecurringExpense.group_id == group.id).order_by(RecurringExpense.id)
                 )
             ],
         }
     )
 
 
-def _task(task: Task) -> dict:
-    return {
-        "id": task.id,
-        "list_id": task.list_id,
-        "title": task.title,
-        "note": task.note,
-        "rule": {
-            "freq": task.freq,
-            "interval": task.interval,
-            "weekdays": task.weekdays,
-            "month_day": task.month_day,
-            "nth": task.nth,
-            "nth_weekday": task.nth_weekday,
-            "month": task.month,
-            "base": task.base,
+CSV_TEXTS = {
+    "de": {
+        "head": [
+            "Datum",
+            "Art",
+            "Titel",
+            "Kategorie",
+            "Betrag",
+            "Währung",
+            "Kurs",
+            "Betrag in {}",
+            "Bezahlt von",
+            "Notiz",
+        ],
+        "expense": "Ausgabe",
+        "payment": "Zahlung",
+        "categories": {
+            "groceries": "Lebensmittel",
+            "eating_out": "Essen gehen",
+            "household": "Haushalt",
+            "rent": "Miete",
+            "utilities": "Strom, Heizung, Internet",
+            "transport": "Unterwegs",
+            "travel": "Reisen",
+            "leisure": "Freizeit",
+            "children": "Kinder",
+            "health": "Gesundheit",
+            "gifts": "Geschenke",
+            "other": "Sonstiges",
         },
-        "anchor_on": task.anchor_on,
-        "series_due": task.series_due,
-        "due_on": task.due_on,
-        "last_done_on": task.last_done_on,
-        "closed_at": task.closed_at,
-        # Paused until this day; the dates above are as kept, not moved by pauses or absences
-        "resume_on": task.resume_on,
-        "assign_mode": task.assign_mode,
-        "assignee_id": task.assignee_id,
-        "rotation": [row.user_id for row in task.rotation],
-        "rotation_pos": task.rotation_pos,
-        "created_by": task.created_by,
-    }
+    },
+    "en": {
+        "head": ["Date", "Type", "Title", "Category", "Amount", "Currency", "Rate", "In {}", "Paid by", "Note"],
+        "expense": "Expense",
+        "payment": "Payment",
+        "categories": {
+            "groceries": "Groceries",
+            "eating_out": "Eating out",
+            "household": "Household",
+            "rent": "Rent",
+            "utilities": "Utilities",
+            "transport": "Transport",
+            "travel": "Travel",
+            "leisure": "Leisure",
+            "children": "Children",
+            "health": "Health",
+            "gifts": "Gifts",
+            "other": "Other",
+        },
+    },
+}
+
+
+def _text(value: str | None) -> str:
+    """Text people entered must not become a formula in a spreadsheet program."""
+    value = value or ""
+    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
+def group_csv(ctx: GroupContext, lang: str) -> str:
+    """One line per entry that counts. The columns of the people hold what an entry changes for
+    them (paid minus their share), so each column adds up to the balance."""
+    texts, currency = CSV_TEXTS[lang], ctx.group.currency
+    names = {membership.user_id: membership.user.display_name for membership in _members(ctx)}
+
+    def number(text: str) -> str:
+        return text.replace(".", ",") if lang == "de" else text
+
+    out = io.StringIO()
+    out.write("\ufeff")  # without it, Excel reads the umlauts wrong
+    writer = csv.writer(out, delimiter=";" if lang == "de" else ",")
+    writer.writerow([title.format(currency) for title in texts["head"]] + [_text(name) for name in names.values()])
+    for entry in _entries(ctx):
+        if entry.deleted_at is not None:
+            continue
+        payment = entry.kind == KIND_PAYMENT
+        change = dict.fromkeys(names, 0)
+        for row in entry.payers:
+            change[row.user_id] += row.total_cents
+        for row in entry.shares:
+            change[row.user_id] -= row.total_cents
+        writer.writerow(
+            [
+                entry.date.isoformat(),
+                texts[entry.kind],
+                _text(entry.title),
+                "" if payment else texts["categories"][entry.category],
+                number(amount_text(entry.amount_cents, entry.currency)),
+                entry.currency,
+                number(entry.rate or ""),
+                number(amount_text(entry.total_cents, currency)),
+                _text(", ".join(names[row.user_id] for row in entry.payers)),
+                _text(entry.note),
+                *(number(amount_text(cents, currency)) for cents in change.values()),
+            ]
+        )
+    return out.getvalue()

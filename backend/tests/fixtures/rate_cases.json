@@ -1,0 +1,418 @@
+[
+  {
+    "name": "foreign to euro on a Sunday",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "USD",
+        "per_euro": "1.0512"
+      }
+    ],
+    "from": "USD",
+    "to": "EUR",
+    "day": "2026-11-22",
+    "expected": {
+      "rate": "0.9512937595",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "euro to foreign on a Saturday",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "USD",
+        "per_euro": "1.0512"
+      }
+    ],
+    "from": "EUR",
+    "to": "USD",
+    "day": "2026-11-21",
+    "expected": {
+      "rate": "1.0512",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "same day",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "USD",
+        "per_euro": "1.0512"
+      }
+    ],
+    "from": "EUR",
+    "to": "USD",
+    "day": "2026-11-20",
+    "expected": {
+      "rate": "1.0512",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "newest of several, later ones ignored",
+    "rates": [
+      {
+        "date": "2026-11-19",
+        "currency": "USD",
+        "per_euro": "1.0400"
+      },
+      {
+        "date": "2026-11-20",
+        "currency": "USD",
+        "per_euro": "1.0512"
+      },
+      {
+        "date": "2026-11-23",
+        "currency": "USD",
+        "per_euro": "1.0999"
+      }
+    ],
+    "from": "USD",
+    "to": "EUR",
+    "day": "2026-11-22",
+    "expected": {
+      "rate": "0.9512937595",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "only a later rate",
+    "rates": [
+      {
+        "date": "2026-11-23",
+        "currency": "USD",
+        "per_euro": "1.0999"
+      }
+    ],
+    "from": "USD",
+    "to": "EUR",
+    "day": "2026-11-22",
+    "expected": null
+  },
+  {
+    "name": "exactly 7 days old",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "USD",
+        "per_euro": "1.0512"
+      }
+    ],
+    "from": "EUR",
+    "to": "USD",
+    "day": "2026-11-27",
+    "expected": {
+      "rate": "1.0512",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "8 days old",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "USD",
+        "per_euro": "1.0512"
+      }
+    ],
+    "from": "EUR",
+    "to": "USD",
+    "day": "2026-11-28",
+    "expected": null
+  },
+  {
+    "name": "7 days old across the year",
+    "rates": [
+      {
+        "date": "2026-12-28",
+        "currency": "USD",
+        "per_euro": "1.1"
+      }
+    ],
+    "from": "USD",
+    "to": "EUR",
+    "day": "2027-01-04",
+    "expected": {
+      "rate": "0.9090909091",
+      "date": "2026-12-28"
+    }
+  },
+  {
+    "name": "currency without any rate",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "USD",
+        "per_euro": "1.0512"
+      }
+    ],
+    "from": "CHF",
+    "to": "EUR",
+    "day": "2026-11-20",
+    "expected": null
+  },
+  {
+    "name": "one of two currencies without any rate",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "CZK",
+        "per_euro": "25.215"
+      }
+    ],
+    "from": "CZK",
+    "to": "CHF",
+    "day": "2026-11-20",
+    "expected": null
+  },
+  {
+    "name": "CZK to CHF",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "CZK",
+        "per_euro": "25.215"
+      },
+      {
+        "date": "2026-11-20",
+        "currency": "CHF",
+        "per_euro": "0.9321"
+      }
+    ],
+    "from": "CZK",
+    "to": "CHF",
+    "day": "2026-11-22",
+    "expected": {
+      "rate": "0.03696609161",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "CHF to CZK",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "CZK",
+        "per_euro": "25.215"
+      },
+      {
+        "date": "2026-11-20",
+        "currency": "CHF",
+        "per_euro": "0.9321"
+      }
+    ],
+    "from": "CHF",
+    "to": "CZK",
+    "day": "2026-11-22",
+    "expected": {
+      "rate": "27.05181847",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "cross: newest common day",
+    "rates": [
+      {
+        "date": "2026-11-19",
+        "currency": "CZK",
+        "per_euro": "25.000"
+      },
+      {
+        "date": "2026-11-19",
+        "currency": "CHF",
+        "per_euro": "0.9300"
+      },
+      {
+        "date": "2026-11-20",
+        "currency": "CZK",
+        "per_euro": "25.215"
+      }
+    ],
+    "from": "CZK",
+    "to": "CHF",
+    "day": "2026-11-22",
+    "expected": {
+      "rate": "0.0372",
+      "date": "2026-11-19"
+    }
+  },
+  {
+    "name": "cross: never on the same day",
+    "rates": [
+      {
+        "date": "2026-11-19",
+        "currency": "CHF",
+        "per_euro": "0.9300"
+      },
+      {
+        "date": "2026-11-20",
+        "currency": "CZK",
+        "per_euro": "25.215"
+      }
+    ],
+    "from": "CZK",
+    "to": "CHF",
+    "day": "2026-11-22",
+    "expected": null
+  },
+  {
+    "name": "cross: common day too old",
+    "rates": [
+      {
+        "date": "2026-11-12",
+        "currency": "CZK",
+        "per_euro": "25.000"
+      },
+      {
+        "date": "2026-11-12",
+        "currency": "CHF",
+        "per_euro": "0.9300"
+      },
+      {
+        "date": "2026-11-20",
+        "currency": "CZK",
+        "per_euro": "25.215"
+      }
+    ],
+    "from": "CZK",
+    "to": "CHF",
+    "day": "2026-11-22",
+    "expected": null
+  },
+  {
+    "name": "HUF to euro, small",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "HUF",
+        "per_euro": "408.35"
+      }
+    ],
+    "from": "HUF",
+    "to": "EUR",
+    "day": "2026-11-20",
+    "expected": {
+      "rate": "0.002448879638",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "IDR to euro, very small",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "IDR",
+        "per_euro": "18765.43"
+      }
+    ],
+    "from": "IDR",
+    "to": "EUR",
+    "day": "2026-11-20",
+    "expected": {
+      "rate": "0.00005328947964",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "IDR to KWD, very small cross",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "IDR",
+        "per_euro": "18765.43"
+      },
+      {
+        "date": "2026-11-20",
+        "currency": "KWD",
+        "per_euro": "0.3227"
+      }
+    ],
+    "from": "IDR",
+    "to": "KWD",
+    "day": "2026-11-20",
+    "expected": {
+      "rate": "0.00001719651508",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "euro to IDR, no trailing zeros",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "IDR",
+        "per_euro": "18765.00"
+      }
+    ],
+    "from": "EUR",
+    "to": "IDR",
+    "day": "2026-11-20",
+    "expected": {
+      "rate": "18765",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "result exactly one",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "BAM",
+        "per_euro": "1.95583"
+      },
+      {
+        "date": "2026-11-20",
+        "currency": "BGN",
+        "per_euro": "1.95583"
+      }
+    ],
+    "from": "BAM",
+    "to": "BGN",
+    "day": "2026-11-20",
+    "expected": {
+      "rate": "1",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "half up at the tenth digit",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "USD",
+        "per_euro": "1.00000000050"
+      }
+    ],
+    "from": "EUR",
+    "to": "USD",
+    "day": "2026-11-20",
+    "expected": {
+      "rate": "1.000000001",
+      "date": "2026-11-20"
+    }
+  },
+  {
+    "name": "ten digits without a fraction part left",
+    "rates": [
+      {
+        "date": "2026-11-20",
+        "currency": "IRR",
+        "per_euro": "45000.0000"
+      },
+      {
+        "date": "2026-11-20",
+        "currency": "USD",
+        "per_euro": "1.0000"
+      }
+    ],
+    "from": "USD",
+    "to": "IRR",
+    "day": "2026-11-20",
+    "expected": {
+      "rate": "45000",
+      "date": "2026-11-20"
+    }
+  }
+]

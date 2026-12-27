@@ -1,7 +1,10 @@
 import json
 from datetime import date, datetime
 
+from sqlalchemy import func, select
+
 from app.models.audit import AuditEntry
+from app.models.entry import Entry
 from app.services.access import GroupContext
 
 
@@ -25,23 +28,49 @@ def record(ctx: GroupContext, entity: str, entity_id: int, action: str, data: di
     )
 
 
-def list_entries(ctx: GroupContext, limit: int = 200) -> list[dict]:
-    rows = (
-        ctx.db.query(AuditEntry)
-        .filter(AuditEntry.group_id == ctx.group.id)
-        .order_by(AuditEntry.id.desc())
-        .limit(limit)
-        .all()
+def list_page(ctx: GroupContext, before: int | None = None, entry: int | None = None, limit: int = 50) -> dict:
+    query = select(AuditEntry).where(AuditEntry.group_id == ctx.group.id)
+    if before is not None:
+        query = query.where(AuditEntry.id < before)
+    if entry is not None:
+        query = query.where(AuditEntry.entity == "entry", AuditEntry.entity_id == entry)
+    rows = list(ctx.db.scalars(query.order_by(AuditEntry.id.desc()).limit(limit + 1)))
+    page = rows[:limit]
+    restorable = _restorable(ctx, page)
+    return {
+        "items": [
+            {
+                "id": row.id,
+                "user_id": row.user_id,
+                "entity": row.entity,
+                "entity_id": row.entity_id,
+                "action": row.action,
+                "diff": json.loads(row.diff_json) if row.diff_json else None,
+                "created_at": row.created_at,
+                "restorable": row.id in restorable,
+            }
+            for row in page
+        ],
+        "next": page[-1].id if len(rows) > limit else None,
+    }
+
+
+def _restorable(ctx: GroupContext, page: list[AuditEntry]) -> set[int]:
+    """The rows that deleted an entry which is deleted now; the last one, if it happened before."""
+    deleted = {row.entity_id for row in page if row.entity == "entry" and row.action == "delete"}
+    if not deleted:
+        return set()
+    query = (
+        select(func.max(AuditEntry.id))
+        .join(Entry, Entry.id == AuditEntry.entity_id)
+        .where(
+            AuditEntry.group_id == ctx.group.id,
+            AuditEntry.entity == "entry",
+            AuditEntry.action == "delete",
+            AuditEntry.entity_id.in_(deleted),
+            Entry.group_id == ctx.group.id,
+            Entry.deleted_at.is_not(None),
+        )
+        .group_by(AuditEntry.entity_id)
     )
-    return [
-        {
-            "id": row.id,
-            "user_id": row.user_id,
-            "entity": row.entity,
-            "entity_id": row.entity_id,
-            "action": row.action,
-            "diff": json.loads(row.diff_json) if row.diff_json else None,
-            "created_at": row.created_at,
-        }
-        for row in rows
-    ]
+    return set(ctx.db.scalars(query))

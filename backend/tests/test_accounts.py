@@ -41,7 +41,7 @@ class MetaAndRegistrationTests(unittest.TestCase):
         self.assertEqual(meta["links"]["imprint_url"], "https://example.org/imprint")
         self.assertEqual(meta["limits"]["members_per_group"], 3)
 
-    def test_meta_names_the_household_overview(self):
+    def test_meta_names_the_overview_app(self):
         self.assertIsNone(self.env.client(None).get("/v1/meta").json()["vorzimma_url"])
         with mock.patch.dict("os.environ", {"VORZIMMA_URL": "https://home.example.org"}):
             meta = self.env.client(None).get("/v1/meta").json()
@@ -257,7 +257,7 @@ class DeletionTests(GroupSetupMixin, unittest.TestCase):
         self.alex.patch(f"/v1/admin/users/{self.sam_id}", json={"role": "admin"})
         preview = self.alex.get("/v1/account/deletion-preview").json()
         self.assertEqual(preview["groups_deleted"], [])
-        self.assertEqual(preview["admin_handover"], [{"group_id": self.gid, "group_name": "Test household",
+        self.assertEqual(preview["admin_handover"], [{"group_id": self.gid, "group_name": "Test group",
                                                       "new_admin_name": "Sam"}])  # fmt: skip
         response = self.alex.request("DELETE", "/v1/account", json={"password": PASSWORD})
         self.assertEqual(response.status_code, 204, response.text)
@@ -271,7 +271,7 @@ class DeletionTests(GroupSetupMixin, unittest.TestCase):
         solo = self.sam.post("/v1/groups", json={"name": "Solo"}).json()["id"]
         preview = self.sam.get("/v1/account/deletion-preview").json()
         self.assertEqual(preview["groups_deleted"], [{"id": solo, "name": "Solo"}])
-        self.assertEqual(preview["groups_kept"], [{"id": self.gid, "name": "Test household"}])
+        self.assertEqual(preview["groups_kept"], [{"id": self.gid, "name": "Test group"}])
         self.delete_sam()
         with self.env.SessionLocal() as db:
             self.assertIsNone(db.get(Group, solo))
@@ -285,7 +285,7 @@ class DeletionTests(GroupSetupMixin, unittest.TestCase):
 
 class GroupDeleteTests(GroupSetupMixin, unittest.TestCase):
     def test_delete_group(self):
-        name = {"name": "Test household"}
+        name = {"name": "Test group"}
         self.assertEqual(code(self.sam.request("DELETE", self.base, json=name), 403), "admin_only")
         self.assertEqual(
             code(self.alex.request("DELETE", self.base, json={"name": "Wrong"}), 422), "group_name_mismatch"
