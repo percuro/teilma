@@ -13,6 +13,7 @@ class KeyRead(BaseModel):
     scope: str
     display_name: str
     # Only for a key that enters expenses
+    group_id: int | None
     group_name: str | None
     currency: str | None
     expires_at: dt.datetime | None

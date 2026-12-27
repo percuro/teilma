@@ -58,13 +58,17 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
                 "label": "Start page",
                 "scope": "balance",
                 "display_name": "Alex",
+                "group_id": None,
                 "group_name": None,
                 "currency": None,
                 "expires_at": None,
             },
         )
         shown = self.call(self.make("expenses"), "GET", "/v1/key").json()
-        self.assertEqual((shown["scope"], shown["group_name"], shown["currency"]), ("expenses", "Test group", "EUR"))
+        self.assertEqual(
+            (shown["scope"], shown["group_id"], shown["group_name"], shown["currency"]),
+            ("expenses", self.gid, "Test group", "EUR"),
+        )
 
     def test_the_balance_over_all_groups(self):
         token = self.make()

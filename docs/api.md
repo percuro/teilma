@@ -30,13 +30,14 @@ curl -H "Authorization: Bearer ak_…" https://split.example.org/api/v1/key
   "label": "Budget",
   "scope": "expenses",
   "display_name": "Anna",
+  "group_id": 3,
   "group_name": "Flat",
   "currency": "EUR",
   "expires_at": null
 }
 ```
 
-`group_name` and `currency` are `null` for a key with `balance`.
+`group_id`, `group_name` and `currency` are `null` for a key with `balance`.
 
 ## The balance
 

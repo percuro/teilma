@@ -28,6 +28,7 @@ def show_key(token: ApiToken = Depends(require_key), db: Session = Depends(get_d
         "label": token.label,
         "scope": token.scopes,
         "display_name": token.user.display_name,
+        "group_id": group.id if group else None,
         "group_name": group.name if group else None,
         "currency": group.currency if group else None,
         "expires_at": token.expires_at,

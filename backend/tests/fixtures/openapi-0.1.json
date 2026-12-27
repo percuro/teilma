@@ -190,6 +190,17 @@
             ],
             "title": "Expires At"
           },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
           "group_name": {
             "anyOf": [
               {
@@ -214,6 +225,7 @@
           "label",
           "scope",
           "display_name",
+          "group_id",
           "group_name",
           "currency",
           "expires_at"
