@@ -57,10 +57,10 @@ test('the first expense: in equal parts, down to the last cent', async ({ page, 
   // In the list, with what it means for whoever looks
   const row = page.getByRole('link', { name: /Brot und Käse/ });
   await expect(row).toContainText('€ 10,00 von dir');
-  await expect(row).toContainText(/bekommst € 6,6[67]/);
+  await expect(row).toContainText(/bekommst €\s6,6[67]/);
   await row.click();
   await expect(page.getByRole('heading', { level: 1, name: 'Brot und Käse' })).toBeVisible();
-  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Jonas' })).toContainText(/Anteil € 3,3[34]/);
+  await expect(page.getByRole('main').getByRole('listitem').filter({ hasText: 'Jonas' })).toContainText(/Anteil €\s3,3[34]/);
 });
 
 test('someone who was not there is left out', async ({ page, request }) => {

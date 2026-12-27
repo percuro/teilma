@@ -22,10 +22,12 @@ staticClients:
       - http://localhost:8000/api/v1/auth/oidc/callback
       # the other instances of e2e/local.sh
       - http://localhost:8010/api/v1/auth/oidc/callback
+      - http://localhost:8020/api/v1/auth/oidc/callback
       - http://localhost:8030/api/v1/auth/oidc/callback
       - http://localhost:8040/api/v1/auth/oidc/callback
       - http://localhost:8050/api/v1/auth/oidc/callback
       - http://localhost:8060/api/v1/auth/oidc/callback
+      - http://localhost:8070/api/v1/auth/oidc/callback
 
 staticPasswords:
   - email: anna@example.org

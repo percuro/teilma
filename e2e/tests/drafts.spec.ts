@@ -110,18 +110,23 @@ test('what the server refuses can be corrected or discarded', async ({ page, req
   expect((await entriesOf(request, group.id)).map((e) => e.title)).toEqual(['Museum']);
 });
 
-test('logging out asks before it throws away what waits', async ({ page, request, context }) => {
-  const { group } = await createGroup(request);
-  await page.goto(`/g/${group.id}`);
-  await enter(page, 'Vorbereitung', '1');
-  await page.route('**/api/v1/groups/*/expenses', (route) => route.abort('connectionreset'));
-  await page.getByLabel('Wofür?').fill('Taxi');
-  await savedHere(page);
-  await page.goto('/profile');
-  await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
-  await expect(page.locator('dialog.dialog:not(.receipt-viewer)')).toContainText('Eine Ausgabe wurde noch nicht gesendet');
-  await confirmDialog(page, 'Abbrechen');
-  await page.goto(`/g/${group.id}`);
-  await expect(waiting(page)).toContainText('Taxi');
-  await context.unrouteAll();
+test.describe('without the service worker', () => {
+  // After a reload it fetches for the page, and WebKit does not let the test hold that back
+  test.use({ serviceWorkers: 'block' });
+
+  test('logging out asks before it throws away what waits', async ({ page, request, context }) => {
+    const { group } = await createGroup(request);
+    await page.goto(`/g/${group.id}`);
+    await enter(page, 'Vorbereitung', '1');
+    await page.route('**/api/v1/groups/*/expenses', (route) => route.abort('connectionreset'));
+    await page.getByLabel('Wofür?').fill('Taxi');
+    await savedHere(page);
+    await page.goto('/profile');
+    await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+    await expect(page.locator('dialog.dialog:not(.receipt-viewer)')).toContainText('Eine Ausgabe wurde noch nicht gesendet');
+    await confirmDialog(page, 'Abbrechen');
+    await page.goto(`/g/${group.id}`);
+    await expect(waiting(page)).toContainText('Taxi');
+    await context.unrouteAll();
+  });
 });
