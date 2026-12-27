@@ -83,12 +83,12 @@ export function EditEntryPage() {
   const { t } = useI18n();
   const group = useGroup();
   const query = useEntry(Number(useParams().entryId));
-  const { opened, reload, outdated } = useOpened(query);
+  const { opened, round, reload, outdated } = useOpened(query);
   const waiting = queryState([group, query], !!group.data && !!opened);
   if (waiting) return waiting;
   if (opened!.deleted_at) return <p className="empty">{t.entry.gone}</p>;
   const Form = opened!.kind === 'payment' ? PaymentForm : EditExpense;
-  return <Form key={opened!.version} group={group.data!} entry={opened!} reload={reload} outdated={outdated} />;
+  return <Form key={round} group={group.data!} entry={opened!} reload={reload} outdated={outdated} />;
 }
 
 interface EditExpenseProps {

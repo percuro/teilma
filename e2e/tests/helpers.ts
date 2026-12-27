@@ -71,8 +71,8 @@ export async function joinByInvite(browser: Browser, request: APIRequestContext,
 
 /** Confirms the app's own confirmation dialog (it replaces window.confirm). */
 export async function confirmDialog(page: Page, button: string | RegExp) {
-  // A sheet below it is a dialog too
-  const dialog = page.locator('dialog.dialog');
+  // A sheet below it is a dialog too, and so is the closed viewer of the receipts
+  const dialog = page.locator('dialog.dialog:not(.receipt-viewer)');
   await expect(dialog).toBeVisible();
   await dialog.getByRole('button', { name: button }).click();
   await expect(dialog).toBeHidden();

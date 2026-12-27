@@ -9,9 +9,8 @@ import { useGroup } from '../hooks/useGroupData';
 import { useOpenSheet } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
-import { apiUrl } from '../lib/api';
 import type { Group, Member } from '../lib/types';
-import { DeleteGroup } from './group/Data';
+import { DeleteGroup, Downloads } from './group/Data';
 import { AddPerson, LinkCreator, MemberDetails, RenameMember } from './group/Members';
 import { Currency, GroupName, Simplify, Timezone } from './group/Settings';
 
@@ -138,7 +137,7 @@ function OpenSheet({ name, group, isAdmin, show }: OpenSheetProps) {
     );
   }
   if (kind === 'data') {
-    return sheet(g.data, g.dataTitle, <a className="button wide" href={apiUrl(`/v1/groups/${group.id}/export.json`)} download>{g.exportJson}</a>, { text: g.dataHint });
+    return sheet(g.data, g.dataTitle, <Downloads group={group} />, { text: g.dataHint });
   }
   if (!isAdmin) return null;
   switch (kind) {

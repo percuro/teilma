@@ -1,7 +1,7 @@
 import json
 from datetime import date, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models.audit import AuditEntry
@@ -50,7 +50,9 @@ def list_page(ctx: GroupContext, before: int | None = None, entry: int | None = 
     if before is not None:
         query = query.where(AuditEntry.id < before)
     if entry is not None:
-        query = query.where(AuditEntry.entity == "entry", AuditEntry.entity_id == entry)
+        # Its photos are part of what happened to it
+        photo = and_(AuditEntry.entity == "receipt", func.json_extract(AuditEntry.diff_json, "$.entry") == entry)
+        query = query.where(or_(and_(AuditEntry.entity == "entry", AuditEntry.entity_id == entry), photo))
     rows = list(ctx.db.scalars(query.order_by(AuditEntry.id.desc()).limit(limit + 1)))
     page = rows[:limit]
     restorable = _restorable(ctx, page)

@@ -25,23 +25,29 @@ export function NewRecurringPage() {
   return queryState([group], !!group.data) ?? <Form group={group.data!} />;
 }
 
+/** Stopping it, going on and every date that is entered make a new version too, but change nothing in the form. */
+const sameToChange = (before: Recurring, now: Recurring) => {
+  const shown = ({ expense, every, unit, starts_on, ends_on }: Recurring) => JSON.stringify([expense, every, unit, starts_on, ends_on]);
+  return shown(before) === shown(now);
+};
+
 export function EditRecurringPage() {
   const t = useT();
   const group = useGroup();
   const id = Number(useParams().recurringId);
   const recurring = useRecurring();
   const item = recurring.data?.find((one) => one.id === id);
-  const { opened, reload, outdated } = useOpened<Recurring>({
+  const { opened, round, reload, outdated } = useOpened<Recurring>({
     data: item,
     isFetching: recurring.isFetching,
     refetch: () => recurring.refetch().then(({ data }) => ({ data: data?.find((one) => one.id === id) })),
-  });
+  }, sameToChange);
   if (recurring.data && !recurring.isFetching && !item && !opened) return <p className="empty">{t.recurring.none}</p>;
   const waiting = queryState([group, recurring], !!group.data && !!opened);
   if (waiting) return waiting;
   return (
     <>
-      <Form key={opened!.version} group={group.data!} item={opened!} reload={reload} outdated={outdated} />
+      <Form key={round} group={group.data!} item={opened!} reload={reload} outdated={outdated} />
       {item && <Running item={item} />}
     </>
   );
@@ -144,13 +150,14 @@ function Running({ item }: { item: Recurring }) {
   const goOn = (catchUp: boolean) => resume.mutate(catchUp, { onSuccess: () => toast(r.resumed), onError: failed });
   const ask = async () => {
     if (!(await confirm(r.confirmDelete(item.expense.title), { confirmLabel: r.delete, danger: true }))) return;
-    remove.mutate(undefined, {
-      onSuccess: () => {
-        toast(t.common.deleted);
-        void navigate(`/g/${gid}/recurring`, { replace: true, viewTransition: true });
-      },
-      onError: failed,
-    });
+    try {
+      await remove.mutateAsync();
+    } catch (error) {
+      failed(error);
+      return;
+    }
+    toast(t.common.deleted);
+    void navigate(`/g/${gid}/recurring`, { replace: true, viewTransition: true });
   };
   return (
     <section className="aside form">

@@ -11,7 +11,8 @@ export function useRestore() {
   const restore = useGroupMutation<number, Entry>('POST', (id) => `/entries/${id}/restore`);
   return {
     isPending: restore.isPending,
+    // The button is gone as soon as the entry is back
     restore: (id: number) =>
-      restore.mutate(id, { onSuccess: () => toast(t.entry.restored), onError: (error) => toast(errorText(error)) }),
+      void restore.mutateAsync(id).then(() => toast(t.entry.restored), (error: unknown) => toast(errorText(error))),
   };
 }

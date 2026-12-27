@@ -97,7 +97,10 @@ export function useRate(currency: string, day: string, enabled: boolean) {
   });
 }
 
-/** Write to the group, then reload all of its data. */
+/**
+ * Write to the group, then reload all of its data. What is passed to `mutate` runs after that, and only
+ * if the component is still there; where the reload takes it away, await `mutateAsync`.
+ */
 export function useGroupMutation<TVars, TResult = unknown>(
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: (vars: TVars) => string,

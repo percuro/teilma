@@ -78,10 +78,12 @@ function Deleted({ entry }: { entry: Entry }) {
   const e = useT().entry;
   const f = useFormat();
   const people = usePeople();
+  const me = useSession();
   const { restore, isPending } = useRestore();
+  const when = f.moment(entry.deleted_at!);
   return (
     <div className="notice">
-      <p className="m-0">{e.deletedBy(people.name(entry.deleted_by ?? 0), f.moment(entry.deleted_at!))}</p>
+      <p className="m-0">{entry.deleted_by === me.id ? e.deletedByYou(when) : e.deletedBy(people.fullName(entry.deleted_by ?? 0), when)}</p>
       <button type="button" className="button" onClick={() => restore(entry.id)} disabled={isPending}>{e.restore}</button>
     </div>
   );
@@ -150,13 +152,14 @@ function Actions({ entry, group }: { entry: Entry; group: Group }) {
   const ask = async () => {
     const question = entry.kind === 'payment' ? e.confirmDeletePayment : e.confirmDelete(entry.title);
     if (!(await confirm(question, { confirmLabel: e.delete, danger: true }))) return;
-    remove.mutate(undefined, {
-      onSuccess: () => {
-        toast(common.deleted, [{ label: e.undo, onClick: () => restore(entry.id) }]);
-        void navigate(`/g/${group.id}`, { replace: true, viewTransition: true });
-      },
-      onError: (error) => toast(errorText(error)),
-    });
+    try {
+      await remove.mutateAsync();
+    } catch (error) {
+      toast(errorText(error));
+      return;
+    }
+    toast(common.deleted, [{ label: e.undo, onClick: () => restore(entry.id) }]);
+    void navigate(`/g/${group.id}`, { replace: true, viewTransition: true });
   };
   return (
     <div className="button-row">

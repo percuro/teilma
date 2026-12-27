@@ -31,8 +31,10 @@ export function ExpenseFields({ form, group, people, when, recurring }: ExpenseF
   const { fields, set, reading, tried } = form;
   const problem = tried ? reading.problem : null;
   const said = (field: Problem['field']) => (problem?.field === field ? sayProblem(w, problem) : null);
-  // Whoever left is only offered where they are part of it already
-  const offered = people.all.filter((m) => m.active || fields.people.includes(m.user_id) || fields.payer === m.user_id || fields.paid[m.user_id] || partOf(fields, m.user_id));
+  // Whoever left is only offered where they were part of it when the form was opened
+  const { start } = form;
+  const wasPart = (id: number) => start.people.includes(id) || start.payer === id || !!start.paid[id] || partOf(start, id);
+  const offered = people.all.filter((m) => m.active || wasPart(m.user_id));
 
   return (
     <>

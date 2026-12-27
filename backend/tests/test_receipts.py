@@ -157,6 +157,14 @@ class ReceiptTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(self.alex.post(f"{entry}/restore").status_code, 200)
         self.assertEqual([r["id"] for r in self.alex.get(entry).json()["receipts"]], [receipt["id"]])
 
+    def test_photos_are_in_the_history_of_their_entry(self):
+        receipt = self.upload().json()
+        self.alex.delete(f"{self.base}/receipts/{receipt['id']}")
+        other = self.expense({self.sam_id: 700})
+        rows = [(row["entity"], row["action"]) for row in self.history(entry=self.entry["id"])]
+        self.assertEqual(rows, [("receipt", "delete"), ("receipt", "create"), ("entry", "create")])
+        self.assertEqual([row["entity"] for row in self.history(entry=other["id"])], ["entry"])
+
     def test_storage_limit(self):
         with mock.patch.dict(os.environ, {"MAX_RECEIPT_MB_PER_GROUP": "1"}):
             first = self.upload(data=photo(noise=b"x" * 600_000)).json()

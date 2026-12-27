@@ -14,6 +14,8 @@ export interface KeptRate {
 
 export interface ExpenseForm {
   fields: ExpenseFields;
+  /** What it started from */
+  start: ExpenseFields;
   set: (change: Partial<ExpenseFields>) => void;
   reading: Reading;
   /** The rate of the day: undefined while unknown, `rate` null if there is none */
@@ -25,7 +27,8 @@ export interface ExpenseForm {
 }
 
 export function useExpenseForm(initial: () => ExpenseFields, group: Group, kept?: KeptRate): ExpenseForm {
-  const [fields, setFields] = useState(initial);
+  const [start] = useState(initial);
+  const [fields, setFields] = useState(start);
   const [tried, setTried] = useState(false);
   const same = kept && kept.currency === fields.currency && kept.date === fields.date ? kept : undefined;
   const rate = useRate(fields.currency, fields.date, !same && fields.currency !== group.currency && fields.rateBy === 'day');
@@ -33,6 +36,7 @@ export function useExpenseForm(initial: () => ExpenseFields, group: Group, kept?
   const reading = readExpense(fields, group.currency, day?.rate);
   return {
     fields,
+    start,
     set: (change) => setFields((before) => ({ ...before, ...change })),
     reading,
     day,
