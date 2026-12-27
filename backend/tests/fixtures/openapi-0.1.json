@@ -1,0 +1,794 @@
+{
+  "components": {
+    "schemas": {
+      "Days": {
+        "description": "Several days of the household (GET /groups/{id}/days).",
+        "properties": {
+          "done": {
+            "items": {
+              "$ref": "#/components/schemas/DoneTask"
+            },
+            "title": "Done",
+            "type": "array"
+          },
+          "due": {
+            "items": {
+              "$ref": "#/components/schemas/DueTask"
+            },
+            "title": "Due",
+            "type": "array"
+          },
+          "end": {
+            "format": "date",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date",
+            "title": "Start",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "start",
+          "end",
+          "due",
+          "done"
+        ],
+        "title": "Days",
+        "type": "object"
+      },
+      "DoneTask": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "id",
+          "title",
+          "name"
+        ],
+        "title": "DoneTask",
+        "type": "object"
+      },
+      "DueTask": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "expected": {
+            "title": "Expected",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "list": {
+            "title": "List",
+            "type": "string"
+          },
+          "overdue_days": {
+            "title": "Overdue Days",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "turn_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Name"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "list",
+          "due_on",
+          "overdue_days",
+          "turn_name",
+          "day",
+          "expected"
+        ],
+        "title": "DueTask",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Person": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Person",
+        "type": "object"
+      },
+      "TickRead": {
+        "description": "A task's date as it stands now (PUT and DELETE /groups/{id}/tasks/{task}/ticks/{date}).",
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "id",
+          "due_on",
+          "done",
+          "name"
+        ],
+        "title": "TickRead",
+        "type": "object"
+      },
+      "TickWrite": {
+        "properties": {
+          "done_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done By"
+          }
+        },
+        "title": "TickWrite",
+        "type": "object"
+      },
+      "Today": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "due": {
+            "items": {
+              "$ref": "#/components/schemas/TodayTask"
+            },
+            "title": "Due",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "integer"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "week": {
+            "$ref": "#/components/schemas/TodayWeek"
+          }
+        },
+        "required": [
+          "date",
+          "due",
+          "more",
+          "done",
+          "week",
+          "people"
+        ],
+        "title": "Today",
+        "type": "object"
+      },
+      "TodayTask": {
+        "properties": {
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "list": {
+            "title": "List",
+            "type": "string"
+          },
+          "overdue_days": {
+            "title": "Overdue Days",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "turn_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Name"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "list",
+          "due_on",
+          "overdue_days",
+          "turn_name"
+        ],
+        "title": "TodayTask",
+        "type": "object"
+      },
+      "TodayWeek": {
+        "description": "Monday to Sunday around the asked day.",
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "total"
+        ],
+        "title": "TodayWeek",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "x-stability": "stable"
+      }
+    },
+    "/v1/groups/{group_id}/days": {
+      "get": {
+        "description": "Several days of the household (at most 62) for other apps: what was ticked off and what falls\ndue, with the further dates of what repeats. Stable; a key with the scope \"read\" reaches it.\n\nKey for other apps: scope `read`.",
+        "operationId": "read_days_v1_groups__group_id__days_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Monday of this week by default",
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Monday of this week by default",
+              "title": "From"
+            }
+          },
+          {
+            "description": "Included; six days after `from` by default",
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Included; six days after `from` by default",
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Days"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "read"
+            ]
+          }
+        ],
+        "summary": "Read Days",
+        "tags": [
+          "tasks"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/groups/{group_id}/tasks.ics": {
+      "get": {
+        "description": "The tasks of whoever asks as a calendar to subscribe to: every task that is theirs an\nall-day event on the day it is due, with the further dates of what repeats for eight weeks.\nWith a key of the scope \"calendar\", which a calendar app may also send as ?key=.\n\nKey for other apps: scope `calendar`.",
+        "operationId": "read_calendar_v1_groups__group_id__tasks_ics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Language of the feed",
+            "in": "query",
+            "name": "lang",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "de",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Language of the feed",
+              "title": "Lang"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/calendar": {}
+            },
+            "description": "The tasks as an iCalendar feed"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "calendar"
+            ]
+          }
+        ],
+        "summary": "Read Calendar",
+        "tags": [
+          "tasks"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/groups/{group_id}/tasks/{task_id}/ticks/{due_on}": {
+      "delete": {
+        "description": "For other apps: takes a tick of today back, as long as nothing changed the task since.\nStable; a key with the scope \"tick\" reaches it.\n\nKey for other apps: scope `tick`.",
+        "operationId": "clear_tick_v1_groups__group_id__tasks__task_id__ticks__due_on__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "due_on",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Due On",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TickRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "tick"
+            ]
+          }
+        ],
+        "summary": "Clear Tick",
+        "tags": [
+          "tasks"
+        ],
+        "x-stability": "stable"
+      },
+      "put": {
+        "description": "For other apps: the task that is due (or overdue since) this day is done. Sent twice it stays\ndone once. Stable; a key with the scope \"tick\" reaches it.\n\nKey for other apps: scope `tick`.",
+        "operationId": "set_tick_v1_groups__group_id__tasks__task_id__ticks__due_on__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "due_on",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Due On",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TickWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TickRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "tick"
+            ]
+          }
+        ],
+        "summary": "Set Tick",
+        "tags": [
+          "tasks"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/groups/{group_id}/today": {
+      "get": {
+        "description": "The household's day for other apps: what is due (today also what is overdue), whose turn\nit is, and how much was done. Stable; a key with the scope \"read\" reaches it.\n\nKey for other apps: scope `read`.",
+        "operationId": "read_today_v1_groups__group_id__today_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Today (default) or tomorrow",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Today (default) or tomorrow",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Today"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "read"
+            ]
+          }
+        ],
+        "summary": "Read Today",
+        "tags": [
+          "tasks"
+        ],
+        "x-stability": "stable"
+      }
+    }
+  }
+}

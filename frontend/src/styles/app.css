@@ -1,0 +1,225 @@
+/*
+ * This app only: patterns that exist in this app alone. Shared components live in
+ * components.css, colours in theme.css. See docs/design-language.md.
+ */
+
+/* ---------- Text and small helpers ---------- */
+/* The content gets the focus after a change of page (like after a page load): no ring around all of it */
+main#content:focus { outline: none; }
+.mt-1 { margin-top: var(--space-4); }
+.version { margin-top: var(--space-6); font-size: var(--text-sm); }
+.button-row { margin-top: var(--space-4); }
+.dialog:not(.sheet) .button-row { margin-top: 0; }
+.row .meta { overflow: hidden; text-overflow: ellipsis; }
+/* The line under the title of a row, also where it is a span */
+.row .main > .meta { display: block; }
+a.button { display: inline-flex; }
+a.title { color: inherit; text-decoration: none; }
+/* A state with its symbol: the check of "all there" */
+.badge svg { width: 0.875rem; height: 0.875rem; }
+
+/* ---------- Signed out ---------- */
+.card.login { width: 100%; max-width: 24rem; display: grid; gap: var(--space-4); box-shadow: var(--shadow); }
+/* "or" between the password form and the provider's button */
+.divider { margin: 0; text-align: center; }
+/* Operator links (imprint, privacy, terms) */
+.legal-links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); font-size: var(--text-sm); }
+.legal-links a { color: var(--muted); min-height: var(--tap); display: inline-flex; align-items: center; }
+
+/* ---------- Account and household ---------- */
+/* Wraps instead of scrolling sideways, so no tab is hidden behind the edge on a phone */
+.tabs-inline { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); padding: 3px; margin-inline: -3px; }
+/* Security log: failed attempts and blocks get a mark at the start; the text itself says what happened */
+.security-log .row.warn { box-shadow: inset 3px 0 0 var(--warn-text); padding-left: var(--space-3); }
+
+
+
+/* ---------- Page head: the heading and the one action of the view ---------- */
+.head-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.head-row h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.75rem; font-weight: 450; line-height: 1.15; letter-spacing: -0.03em; }
+.head-row p { margin: 0; }
+/* The shared label is a heading above rows; it starts a part without the distance to what is above */
+.label:first-child, section > .label:first-child { margin-top: 0; }
+.settings section > .label { margin-top: var(--space-5); }
+.label .count { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: 0; }
+/* A label that opens a part of a page (overdue, today, soon) keeps its distance from the part before */
+section > .label.mt-1:first-child { margin-top: var(--space-5); }
+.field > .hint { font-weight: 400; }
+.spacer { flex: 1; }
+.grow { flex: 1; min-width: 0; }
+.back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); color: var(--muted); text-decoration: none; }
+.back svg { width: 1.125rem; height: 1.125rem; }
+
+/* ---------- The signature: a calendar leaf with the date that is due ---------- */
+/* A band with the weekday, the day of the month below. Overdue folds a corner down and
+   says since when in words next to it; colour alone never carries it. */
+.leaf {
+  --leaf-band: var(--accent-fill); --on-leaf-band: var(--on-accent-fill);
+  position: relative; flex: none; display: grid; grid-template-rows: auto 1fr;
+  width: 2.75rem; min-height: 3rem; overflow: hidden; text-align: center;
+  border: 1px solid var(--border-strong); border-radius: 0.625rem; background: var(--glass-1);
+  font-variant-numeric: tabular-nums;
+}
+.leaf .wd {
+  padding: 1px 0; background: var(--leaf-band); color: var(--on-leaf-band);
+  font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.3;
+}
+.leaf .d { align-self: center; font-size: var(--text-lg); font-weight: 650; line-height: 1.1; }
+.leaf.today { box-shadow: 0 0 0 2px var(--accent-fill); }
+.leaf.later { --leaf-band: var(--surface-2); --on-leaf-band: var(--muted); }
+.leaf.overdue { --leaf-band: var(--warn-bg); --on-leaf-band: var(--warn-text); border-color: var(--warn-text); }
+.leaf.overdue::after {
+  content: ""; position: absolute; right: -1px; bottom: -1px; width: 0.75rem; height: 0.75rem;
+  background: linear-gradient(135deg, var(--warn-bg) 50%, var(--leaf-behind, var(--glass-2)) 50%);
+  border-top: 1px solid var(--warn-text); border-left: 1px solid var(--warn-text); border-top-left-radius: 2px;
+}
+/* Some day: no date, an empty leaf */
+.leaf.someday .d { color: var(--muted); font-size: var(--text-md); }
+.since { color: var(--warn-text); font-weight: 600; white-space: nowrap; }
+
+/* ---------- A task in a list ---------- */
+.task { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; min-height: 3.75rem; }
+.task .main { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.task .title { font-weight: 600; overflow-wrap: anywhere; }
+.task .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); color: var(--muted); font-size: var(--text-sm); }
+.task .meta svg { width: 0.875rem; height: 0.875rem; vertical-align: -0.125em; }
+.task.done .title { text-decoration: line-through; font-weight: 400; color: var(--muted); }
+/* The middle of the row is one target: a tap opens the sheet with what can be done */
+.task .open-task { all: unset; flex: 1; min-width: 0; display: grid; gap: 1px; cursor: pointer; border-radius: var(--radius-s); }
+.task .open-task:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Who does it: initials in a circle; a member without an account has a dashed ring */
+.who { display: inline-flex; align-items: center; gap: var(--space-1); }
+.avatar {
+  flex: none; display: inline-grid; place-items: center; width: 1.375rem; height: 1.375rem; border-radius: 50%;
+  background: var(--surface-2); color: var(--text); font-size: 0.6875rem; font-weight: 700; line-height: 1;
+}
+.avatar.placeholder { background: none; border: 1.5px dashed var(--border-strong); }
+.avatar.me { background: var(--accent-soft); color: var(--on-accent-soft); }
+
+/* The round button that ticks a task off: 44 px, a ring until done */
+.tick-button {
+  flex: none; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0;
+  border: 2px solid var(--border-strong); border-radius: 50%; background: transparent; color: transparent; cursor: pointer;
+}
+.tick-button svg { width: 1.375rem; height: 1.375rem; }
+.tick-button:hover { border-color: var(--accent-fill); color: var(--accent); }
+.tick-button[aria-pressed="true"] { border-color: transparent; background: var(--lit) border-box; color: var(--on-lit); box-shadow: 0 0 16px color-mix(in srgb, var(--lit-2) 36%, transparent); }
+.tick-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .tick-button { transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease); }
+  .tick-button[aria-pressed="true"] svg { animation: tick-in var(--dur-2) var(--ease); }
+}
+@keyframes tick-in { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Quick entry at the top of a list: Enter adds a one-off task */
+.quick-add { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
+.quick-add input { flex: 1; min-width: 0; }
+
+/* On "Today" the choices follow below the line once something is typed */
+.quick-add-form { margin-bottom: var(--space-4); }
+.quick-add-form .quick-add { margin-bottom: 0; }
+.quick-options { display: grid; gap: var(--space-2); margin-top: var(--space-2); }
+.quick-add-form .error { margin: var(--space-2) 0 0; }
+
+/* The tiles of Today: what is done of the day, a piece per task */
+.tile .segments { gap: 4px; }
+.tile .segments > i { height: 0.5625rem; background: var(--off); }
+.tile .segments > i.on { background: linear-gradient(90deg, var(--mark-1), var(--mark-2)); background-attachment: local; }
+.tabs-inline + [role="tabpanel"] > .chips + .tiles, .away-notice + .tiles { margin-top: var(--space-4); }
+
+/* Done today: a check where the leaf was, and a way to take it back */
+.done-mark { flex: none; display: grid; place-items: center; width: 2.75rem; color: var(--accent); }
+.done-mark.skipped { color: var(--muted); }
+.done-mark svg { width: 1.25rem; height: 1.25rem; }
+
+
+/* The sheet of a task: its date and rule, its note, what can be done */
+.sheet .button-row.main-action .button { flex: 1 1 100%; }
+.sheet .chips + .repeat-row { margin-top: var(--space-2); }
+.sheet .hint { margin-top: var(--space-2); }
+.check .hint { display: block; margin: 0; }
+.sheet .button-row + .button-row { margin-top: var(--space-2); }
+.sheet .button-row.sheet-foot { margin-top: var(--space-4); }
+.task.facts { min-height: 0; padding: 0; margin-bottom: var(--space-3); }
+.note { margin: 0 0 var(--space-4); white-space: pre-wrap; overflow-wrap: anywhere; }
+.sheet-foot { margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--hair); }
+
+/* The week: a day without anything, and the later dates of what repeats */
+.week-hint { margin: var(--space-3) 0 0; }
+.free { margin: 0; padding: var(--space-1) 0; color: var(--muted); font-size: var(--text-sm); }
+.task.coming .title { font-weight: 500; }
+.task.coming .leaf { opacity: 0.75; }
+.tabs-inline + [role="tabpanel"] > .chips { margin-bottom: 0; }
+
+/* Suggestions: a chip says what and how often */
+.suggest-group + .suggest-group { margin-top: var(--space-3); }
+.chip.suggestion { flex-direction: column; align-items: flex-start; gap: 0; padding-block: var(--space-1); text-align: start; }
+.chip.suggestion .how-often { font-size: var(--text-xs); color: var(--muted); font-weight: 400; }
+.chip.suggestion[aria-pressed="true"] .how-often { color: inherit; }
+.start-card p { margin-top: 0; }
+/* The button that takes the chosen ones over stays in reach while the choices scroll */
+.sheet .button-row.sheet-foot.stick {
+  position: sticky; bottom: calc(-1.25rem - env(safe-area-inset-bottom));
+  margin: 1rem -1.25rem calc(-1.25rem - env(safe-area-inset-bottom));
+  padding: 1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); background: var(--glass-2);
+}
+.sheet .button-row.sheet-foot.stick .button.primary { flex: 2; }
+
+/* Pauses and absences: why a task rests, the notice on Today, the entries of who is away */
+.meta .resting { color: var(--muted); font-style: italic; }
+.rest-line { margin: var(--space-2) 0; font-size: var(--text-sm); }
+.sheet .repeat-row .rest-line { margin: 0; align-self: center; }
+p.notice.away-notice { display: block; margin: var(--space-3) 0 0; }
+.paused-part { margin-top: var(--space-5); }
+.paused-part > .button { margin: 0; }
+.paused-part > .list { margin-top: var(--space-2); }
+.repeat-row.ends { align-items: flex-end; }
+/* Two dates side by side only where both fit */
+.from-to { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.from-to .field { flex: 1 1 9rem; }
+
+/* The search over all lists */
+.search-field { margin-bottom: var(--space-4); }
+
+/* The lists of a household with what is open */
+.list-link { display: flex; align-items: center; gap: var(--space-3); min-height: 3.25rem; color: inherit; text-decoration: none; }
+.list-link .title { flex: 1; min-width: 0; font-weight: 600; }
+.list-link:hover .title { text-decoration: underline; }
+.list-link > svg { width: 1.125rem; height: 1.125rem; color: var(--muted); }
+/* A choice in a sheet looks like a list entry */
+button.list-link { width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+button.list-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- The task sheet ---------- */
+.weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+.weekdays .chip { justify-content: center; padding-inline: 0; min-width: 0; }
+.repeat-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+/* The rule in plain words and its next dates */
+.rule-says { margin: var(--space-3) 0 0; padding: var(--space-3); border-radius: var(--radius-m); background: var(--accent-soft); color: var(--on-accent-soft); }
+.rule-says ol { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-1) 0 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; font-size: var(--text-sm); }
+/* The order of a task in turns, moved with buttons, never only by dragging */
+.turns .row { gap: var(--space-2); }
+.turns .pos { flex: none; width: 1.5rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+/* Name, "their turn" and "next" wrap on a narrow phone instead of widening the sheet */
+.turns .who { flex-wrap: wrap; min-width: 0; }
+.turns .who .button { white-space: normal; text-align: start; }
+
+/* ---------- Who did what: bars in the order of the household, never ranked ---------- */
+.shares { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+/* Each row is a button: a tap shows only that person's entries below */
+.share { display: grid; grid-template-columns: minmax(5rem, 9rem) 1fr auto; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--tap); margin: 0; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-m); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.share[aria-pressed="true"] { background: var(--accent-soft); color: var(--on-accent-soft); }
+.recent-head { justify-content: space-between; align-items: center; gap: var(--space-2); }
+.share .name { display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.share .bar { height: 0.75rem; border-radius: var(--radius-pill); background: var(--off); overflow: hidden; }
+.share .bar i { display: block; width: var(--share, 0%); height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--mark-1) 60%, transparent), var(--mark-1)); }
+.share .n { min-width: 2ch; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* ---------- Toast with an action: done · undo ---------- */
+/* Inside the toast's pill: no pill of its own */
+.toast .toast-actions { display: inline-flex; gap: var(--space-1); margin-left: var(--space-2); padding: 0; background: none; box-shadow: none; animation: none; pointer-events: auto; }
+.toast .toast-actions .button { min-height: var(--tap); background: none; color: inherit; border-color: currentColor; }
+.toast .toast-actions .button:focus-visible { outline-color: var(--bg); }
+/* The sentence below a row of choices keeps its distance */
+.chips + .hint { margin: var(--space-2) 0 0; }

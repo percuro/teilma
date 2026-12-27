@@ -1,0 +1,1359 @@
+{
+  "about": "Read by backend/tests/test_pause_cases.py and frontend/src/lib/pauses.test.ts. Expected values are worked out by hand from a calendar, not from the code. 1 December 2026 is a Tuesday; the weekly rule anchored on 2026-12-03 comes every Thursday. An absence with user_id null is the whole household. waits: resume_on is the task's own pause, people those it waits for. status: paused only while the rest of today holds the task back, that is while the date it keeps is before the day it goes on.",
+  "rest": [
+    {
+      "name": "someone else is away",
+      "aways": [
+        {
+          "user_id": 1,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {
+        "people": [
+          2
+        ]
+      },
+      "day": "2026-12-14",
+      "expect": null
+    },
+    {
+      "name": "the household is away",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-14",
+      "expect": {
+        "back_on": "2026-12-21",
+        "why": "household"
+      }
+    },
+    {
+      "name": "the last day of an absence still rests",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-20",
+      "expect": {
+        "back_on": "2026-12-21",
+        "why": "household"
+      }
+    },
+    {
+      "name": "the day after an absence",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-21",
+      "expect": null
+    },
+    {
+      "name": "the day before an absence",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-11",
+      "expect": null
+    },
+    {
+      "name": "the person it is for is away, from the first day",
+      "aways": [
+        {
+          "user_id": 1,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {
+        "people": [
+          1
+        ]
+      },
+      "day": "2026-12-12",
+      "expect": {
+        "back_on": "2026-12-21",
+        "why": "away"
+      }
+    },
+    {
+      "name": "a task for anyone does not wait for one person",
+      "aways": [
+        {
+          "user_id": 1,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-14",
+      "expect": null
+    },
+    {
+      "name": "taking turns, one of two away: no rest",
+      "aways": [
+        {
+          "user_id": 1,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {
+        "people": [
+          1,
+          2
+        ]
+      },
+      "day": "2026-12-14",
+      "expect": null
+    },
+    {
+      "name": "taking turns, all away: the first one back ends it",
+      "aways": [
+        {
+          "user_id": 1,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        },
+        {
+          "user_id": 2,
+          "from_on": "2026-12-10",
+          "to_on": "2026-12-16"
+        }
+      ],
+      "waits": {
+        "people": [
+          1,
+          2
+        ]
+      },
+      "day": "2026-12-13",
+      "expect": {
+        "back_on": "2026-12-17",
+        "why": "away"
+      }
+    },
+    {
+      "name": "the task's own pause",
+      "aways": [],
+      "waits": {
+        "resume_on": "2027-03-01"
+      },
+      "day": "2026-12-14",
+      "expect": {
+        "back_on": "2027-03-01",
+        "why": "task"
+      }
+    },
+    {
+      "name": "on the day it goes on there is no rest",
+      "aways": [],
+      "waits": {
+        "resume_on": "2027-03-01"
+      },
+      "day": "2027-03-01",
+      "expect": null
+    },
+    {
+      "name": "rests that follow each other count as one, named after the first",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        },
+        {
+          "user_id": 1,
+          "from_on": "2026-12-21",
+          "to_on": "2026-12-23"
+        }
+      ],
+      "waits": {
+        "people": [
+          1
+        ]
+      },
+      "day": "2026-12-14",
+      "expect": {
+        "back_on": "2026-12-24",
+        "why": "household"
+      }
+    },
+    {
+      "name": "two absences of one person that overlap",
+      "aways": [
+        {
+          "user_id": 1,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        },
+        {
+          "user_id": 1,
+          "from_on": "2026-12-18",
+          "to_on": "2026-12-27"
+        }
+      ],
+      "waits": {
+        "people": [
+          1
+        ]
+      },
+      "day": "2026-12-13",
+      "expect": {
+        "back_on": "2026-12-28",
+        "why": "away"
+      }
+    },
+    {
+      "name": "the own pause runs into a holiday",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-14",
+          "to_on": "2026-12-18"
+        }
+      ],
+      "waits": {
+        "resume_on": "2026-12-15"
+      },
+      "day": "2026-12-10",
+      "expect": {
+        "back_on": "2026-12-19",
+        "why": "task"
+      }
+    }
+  ],
+  "shift": [
+    {
+      "name": "not resting: the date stays",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-10",
+      "expect": "2026-12-10"
+    },
+    {
+      "name": "a weekly date in a holiday moves to the first Thursday after it",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-17",
+      "expect": "2026-12-24"
+    },
+    {
+      "name": "back on the weekday itself",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-14",
+          "to_on": "2026-12-23"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-17",
+      "expect": "2026-12-24"
+    },
+    {
+      "name": "counted from when it was done: the day back",
+      "rule": {
+        "freq": "month",
+        "interval": 3,
+        "base": "floating"
+      },
+      "anchor": "2026-09-15",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-15",
+      "expect": "2026-12-21"
+    },
+    {
+      "name": "a one-off task: the day back",
+      "rule": {},
+      "anchor": "2026-12-15",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-15",
+      "expect": "2026-12-21"
+    },
+    {
+      "name": "the moved date falls into the next absence",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        },
+        {
+          "user_id": null,
+          "from_on": "2026-12-24",
+          "to_on": "2026-12-26"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-17",
+      "expect": "2026-12-31"
+    },
+    {
+      "name": "paused over the winter: the first Saturday from the day it goes on",
+      "rule": {
+        "freq": "week",
+        "weekdays": 32
+      },
+      "anchor": "2026-10-03",
+      "aways": [],
+      "waits": {
+        "resume_on": "2027-03-01"
+      },
+      "day": "2026-12-19",
+      "expect": "2027-03-06"
+    },
+    {
+      "name": "every two weeks keeps its rhythm",
+      "rule": {
+        "freq": "week",
+        "interval": 2
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-17",
+      "expect": "2026-12-31"
+    },
+    {
+      "name": "monthly on the 15th: the 15th of the next month",
+      "rule": {
+        "freq": "month",
+        "month_day": 15
+      },
+      "anchor": "2026-11-15",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-15",
+      "expect": "2027-01-15"
+    },
+    {
+      "name": "seen during the holiday the date has not moved yet",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-17",
+      "seen_on": "2026-12-14",
+      "expect": "2026-12-17"
+    },
+    {
+      "name": "seen on the day back it has",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "day": "2026-12-17",
+      "seen_on": "2026-12-21",
+      "expect": "2026-12-24"
+    }
+  ],
+  "shown": [
+    {
+      "name": "both dates the same move together",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "expect": {
+        "series_due": "2026-12-24",
+        "due_on": "2026-12-24"
+      }
+    },
+    {
+      "name": "a postponed date moves on its own, the series stays",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-13"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-10",
+        "due_on": "2026-12-12"
+      },
+      "expect": {
+        "series_due": "2026-12-10",
+        "due_on": "2026-12-17"
+      }
+    },
+    {
+      "name": "a one-off task for some day has nothing to move",
+      "rule": {},
+      "anchor": "2026-12-01",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {},
+      "expect": {
+        "series_due": null,
+        "due_on": null
+      }
+    },
+    {
+      "name": "a task that is done stays as it is",
+      "rule": {},
+      "anchor": "2026-12-15",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-15",
+        "due_on": "2026-12-15",
+        "closed": true
+      },
+      "expect": {
+        "series_due": "2026-12-15",
+        "due_on": "2026-12-15"
+      }
+    }
+  ],
+  "status": [
+    {
+      "name": "paused while the household is away, also what was overdue before",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-10",
+        "due_on": "2026-12-10"
+      },
+      "today": "2026-12-14",
+      "expect": [
+        "paused",
+        0,
+        "2026-12-21"
+      ]
+    },
+    {
+      "name": "back again, it is overdue since its date",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-10",
+        "due_on": "2026-12-10"
+      },
+      "today": "2026-12-21",
+      "expect": [
+        "overdue",
+        11,
+        null
+      ]
+    },
+    {
+      "name": "a date in the holiday: paused during it",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "today": "2026-12-14",
+      "expect": [
+        "paused",
+        0,
+        "2026-12-21"
+      ]
+    },
+    {
+      "name": "back again, the moved date is soon",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "today": "2026-12-21",
+      "expect": [
+        "soon",
+        0,
+        null
+      ]
+    },
+    {
+      "name": "some day stays some day",
+      "rule": {},
+      "anchor": "2026-12-01",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {},
+      "today": "2026-12-14",
+      "expect": [
+        "someday",
+        0,
+        null
+      ]
+    },
+    {
+      "name": "done stays done",
+      "rule": {},
+      "anchor": "2026-12-10",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-10",
+        "due_on": "2026-12-10",
+        "closed": true
+      },
+      "today": "2026-12-14",
+      "expect": [
+        "closed",
+        0,
+        null
+      ]
+    },
+    {
+      "name": "the own pause",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [],
+      "waits": {
+        "resume_on": "2027-01-07"
+      },
+      "state": {
+        "series_due": "2026-12-10",
+        "due_on": "2026-12-10"
+      },
+      "today": "2026-12-14",
+      "expect": [
+        "paused",
+        0,
+        "2027-01-07"
+      ]
+    },
+    {
+      "name": "on the day it goes on it is due, not overdue",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [],
+      "waits": {
+        "resume_on": "2027-01-07"
+      },
+      "state": {
+        "series_due": "2026-12-10",
+        "due_on": "2026-12-10"
+      },
+      "today": "2027-01-07",
+      "expect": [
+        "today",
+        0,
+        null
+      ]
+    },
+    {
+      "name": "someone is away: the task of someone else is overdue as ever",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": 1,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {
+        "people": [
+          2
+        ]
+      },
+      "state": {
+        "series_due": "2026-12-10",
+        "due_on": "2026-12-10"
+      },
+      "today": "2026-12-14",
+      "expect": [
+        "overdue",
+        4,
+        null
+      ]
+    },
+    {
+      "name": "the person is away: their task is paused",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": 1,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {
+        "people": [
+          1
+        ]
+      },
+      "state": {
+        "series_due": "2026-12-10",
+        "due_on": "2026-12-10"
+      },
+      "today": "2026-12-14",
+      "expect": [
+        "paused",
+        0,
+        "2026-12-21"
+      ]
+    },
+    {
+      "name": "due after the holiday anyway: not paused, simply soon",
+      "rule": {},
+      "anchor": "2026-12-22",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-22",
+        "due_on": "2026-12-22"
+      },
+      "today": "2026-12-16",
+      "expect": [
+        "soon",
+        0,
+        null
+      ]
+    },
+    {
+      "name": "due on the day back: not paused",
+      "rule": {},
+      "anchor": "2026-12-21",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-21",
+        "due_on": "2026-12-21"
+      },
+      "today": "2026-12-16",
+      "expect": [
+        "soon",
+        0,
+        null
+      ]
+    },
+    {
+      "name": "due on the last day of the holiday: paused",
+      "rule": {},
+      "anchor": "2026-12-20",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-20",
+        "due_on": "2026-12-20"
+      },
+      "today": "2026-12-16",
+      "expect": [
+        "paused",
+        0,
+        "2026-12-21"
+      ]
+    },
+    {
+      "name": "the own pause ends before the task is due: not paused",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [],
+      "waits": {
+        "resume_on": "2026-12-16"
+      },
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "today": "2026-12-14",
+      "expect": [
+        "soon",
+        0,
+        null
+      ]
+    }
+  ],
+  "missed": [
+    {
+      "name": "without a holiday three more Thursdays passed",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-03",
+        "due_on": "2026-12-03"
+      },
+      "today": "2026-12-26",
+      "expect": 3
+    },
+    {
+      "name": "Thursdays in the holiday are not missed",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-08",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-03",
+        "due_on": "2026-12-03"
+      },
+      "today": "2026-12-26",
+      "expect": 1
+    },
+    {
+      "name": "the own pause: nothing was missed before the day it goes on",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [],
+      "waits": {
+        "resume_on": "2026-12-22"
+      },
+      "state": {
+        "series_due": "2026-12-03",
+        "due_on": "2026-12-03"
+      },
+      "today": "2026-12-26",
+      "expect": 0
+    }
+  ],
+  "turn": [
+    {
+      "name": "nobody away: whoever is at the position",
+      "order": [
+        1,
+        2,
+        3
+      ],
+      "pos": 1,
+      "active": [
+        1,
+        2,
+        3
+      ],
+      "aways": [],
+      "day": "2026-12-14",
+      "expect": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "who is away that day is passed over",
+      "order": [
+        1,
+        2,
+        3
+      ],
+      "pos": 1,
+      "active": [
+        1,
+        2,
+        3
+      ],
+      "aways": [
+        {
+          "user_id": 2,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "day": "2026-12-14",
+      "expect": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "on the day back it is their turn again",
+      "order": [
+        1,
+        2,
+        3
+      ],
+      "pos": 1,
+      "active": [
+        1,
+        2,
+        3
+      ],
+      "aways": [
+        {
+          "user_id": 2,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "day": "2026-12-21",
+      "expect": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "one away and one who left the household",
+      "order": [
+        1,
+        2,
+        3
+      ],
+      "pos": 1,
+      "active": [
+        1,
+        2
+      ],
+      "aways": [
+        {
+          "user_id": 2,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "day": "2026-12-14",
+      "expect": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "all away: whoever is at the position",
+      "order": [
+        1,
+        2,
+        3
+      ],
+      "pos": 1,
+      "active": [
+        1,
+        2,
+        3
+      ],
+      "aways": [
+        {
+          "user_id": 1,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        },
+        {
+          "user_id": 2,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        },
+        {
+          "user_id": 3,
+          "from_on": "2026-12-01",
+          "to_on": "2026-12-31"
+        }
+      ],
+      "day": "2026-12-14",
+      "expect": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "the household is away: whoever is at the position",
+      "order": [
+        1,
+        2,
+        3
+      ],
+      "pos": 1,
+      "active": [
+        1,
+        2,
+        3
+      ],
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "day": "2026-12-14",
+      "expect": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "a position past the end goes round",
+      "order": [
+        1,
+        2,
+        3
+      ],
+      "pos": 4,
+      "active": [
+        1,
+        2,
+        3
+      ],
+      "aways": [],
+      "day": "2026-12-14",
+      "expect": [
+        1,
+        2
+      ]
+    },
+    {
+      "name": "nobody takes turns",
+      "order": [],
+      "pos": 0,
+      "active": [
+        1
+      ],
+      "aways": [],
+      "day": "2026-12-14",
+      "expect": null
+    },
+    {
+      "name": "everyone left",
+      "order": [
+        1,
+        2
+      ],
+      "pos": 0,
+      "active": [
+        3
+      ],
+      "aways": [],
+      "day": "2026-12-14",
+      "expect": null
+    }
+  ],
+  "tick": [
+    {
+      "name": "done a little early after the holiday: counts for the moved date",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "action": {
+        "kind": "done",
+        "on": "2026-12-22"
+      },
+      "expect": {
+        "series_due": "2026-12-31",
+        "due_on": "2026-12-31",
+        "last_done_on": "2026-12-22"
+      },
+      "shown_due": "2026-12-31"
+    },
+    {
+      "name": "done on the moved date",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "action": {
+        "kind": "done",
+        "on": "2026-12-24"
+      },
+      "expect": {
+        "series_due": "2026-12-31",
+        "due_on": "2026-12-31",
+        "last_done_on": "2026-12-24"
+      },
+      "shown_due": "2026-12-31"
+    },
+    {
+      "name": "done late after the holiday",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "action": {
+        "kind": "done",
+        "on": "2026-12-26"
+      },
+      "expect": {
+        "series_due": "2026-12-31",
+        "due_on": "2026-12-31",
+        "last_done_on": "2026-12-26"
+      },
+      "shown_due": "2026-12-31"
+    },
+    {
+      "name": "done the evening before leaving: counts for the date in the holiday",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "action": {
+        "kind": "done",
+        "on": "2026-12-11"
+      },
+      "expect": {
+        "series_due": "2026-12-24",
+        "due_on": "2026-12-24",
+        "last_done_on": "2026-12-11"
+      },
+      "shown_due": "2026-12-24"
+    },
+    {
+      "name": "done during the holiday all the same",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "action": {
+        "kind": "done",
+        "on": "2026-12-14"
+      },
+      "expect": {
+        "series_due": "2026-12-24",
+        "due_on": "2026-12-24",
+        "last_done_on": "2026-12-14"
+      },
+      "shown_due": "2026-12-24"
+    },
+    {
+      "name": "done while the task is paused: it still goes on at the first date after the pause",
+      "rule": {
+        "freq": "week",
+        "weekdays": 32
+      },
+      "anchor": "2026-10-03",
+      "aways": [],
+      "waits": {
+        "resume_on": "2027-03-01"
+      },
+      "state": {
+        "series_due": "2026-12-19",
+        "due_on": "2026-12-19"
+      },
+      "action": {
+        "kind": "done",
+        "on": "2027-02-10"
+      },
+      "expect": {
+        "series_due": "2027-02-13",
+        "due_on": "2027-02-13",
+        "last_done_on": "2027-02-10"
+      },
+      "shown_due": "2027-03-06"
+    },
+    {
+      "name": "skipped after the holiday: the moved date is the one skipped",
+      "rule": {
+        "freq": "week"
+      },
+      "anchor": "2026-12-03",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-17",
+        "due_on": "2026-12-17"
+      },
+      "action": {
+        "kind": "skip",
+        "on": "2026-12-22"
+      },
+      "expect": {
+        "series_due": "2026-12-31",
+        "due_on": "2026-12-31",
+        "last_done_on": null
+      },
+      "shown_due": "2026-12-31"
+    },
+    {
+      "name": "counted from when it was done: from the day it was done, holiday or not",
+      "rule": {
+        "freq": "week",
+        "interval": 2,
+        "base": "floating"
+      },
+      "anchor": "2026-12-01",
+      "aways": [
+        {
+          "user_id": null,
+          "from_on": "2026-12-12",
+          "to_on": "2026-12-20"
+        }
+      ],
+      "waits": {},
+      "state": {
+        "series_due": "2026-12-15",
+        "due_on": "2026-12-15"
+      },
+      "action": {
+        "kind": "done",
+        "on": "2026-12-22"
+      },
+      "expect": {
+        "series_due": "2027-01-05",
+        "due_on": "2027-01-05",
+        "last_done_on": "2026-12-22"
+      },
+      "shown_due": "2027-01-05"
+    }
+  ]
+}
