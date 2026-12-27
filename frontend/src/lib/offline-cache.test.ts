@@ -41,11 +41,11 @@ describe('restoreCache', () => {
 });
 
 describe('isKept', () => {
-  it('keeps the account, the household and its board', () => {
-    for (const key of [['me'], ['group', 1, ''], ['group', 1, '/board']]) {
+  it('keeps the account and the group', () => {
+    for (const key of [['me'], ['group', 1, '']]) {
       expect(isKept(key), key.join(' ')).toBe(true);
     }
-    for (const key of [['group', 1, '/audit'], ['group', 1, '/distribution'], ['group', 1, '/board/x'], ['meta']]) {
+    for (const key of [['group', 1, '/audit'], ['group', 1, '/x'], ['meta']]) {
       expect(isKept(key), key.join(' ')).toBe(false);
     }
   });

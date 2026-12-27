@@ -17,11 +17,9 @@ import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
-import { OutboxSync } from './OutboxSync';
 import { clearCache } from '../lib/offline-cache';
-import { clearTicks } from '../lib/task-outbox';
 import { unsubscribeLocally } from '../lib/push';
-import { ChartIcon, CheckCircleIcon, ChevronLeftIcon, ListIcon, UserIcon, UsersIcon } from './Icons';
+import { ChartIcon, ChevronLeftIcon, ClockIcon, ListIcon, UserIcon, UsersIcon } from './Icons';
 import { openedFromHome } from '../lib/entry';
 import { BrandMark } from './BrandMark';
 
@@ -45,7 +43,6 @@ export function AppLayout() {
     const onLogout = () => {
       setLastMe(null);
       clearCache();
-      clearTicks();
       // The server ended this device's subscription with the login
       void unsubscribeLocally();
       queryClient.removeQueries({ queryKey: ['group'] });
@@ -147,8 +144,8 @@ function PassThrough({ notice }: { notice?: string }) {
   return <main className="center"><p role="status">{t.oidc.redirecting(provider)}</p></main>;
 }
 
-// Two columns of rows: the profile, the administration and the household
-const WIDE = /^\/(profile|admin|g\/\d+\/household)\/?$/;
+// Two columns of rows: the profile, the administration and the group
+const WIDE = /^\/(profile|admin|g\/\d+\/settings)\/?$/;
 
 function SignedIn({ me }: { me: Me }) {
   const t = useT();
@@ -166,10 +163,10 @@ function SignedIn({ me }: { me: Me }) {
         <NavLink to="/" className="brand"><BrandMark />{APP_NAME}</NavLink>
         {inGroup && (
           <nav className="appnav" aria-label={t.nav.areas}>
-            <NavItem to={`/g/${gid}/today`} icon={<CheckCircleIcon />}>{t.nav.today}</NavItem>
-            <NavItem to={`/g/${gid}/lists`} icon={<ListIcon />}>{t.nav.lists}</NavItem>
-            <NavItem to={`/g/${gid}/distribution`} icon={<ChartIcon />}>{t.nav.distribution}</NavItem>
-            <NavItem to={`/g/${gid}/household`} icon={<UsersIcon />}>{t.nav.household}</NavItem>
+            <NavItem to={`/g/${gid}`} icon={<ListIcon />} end>{t.nav.expenses}</NavItem>
+            <NavItem to={`/g/${gid}/balances`} icon={<ChartIcon />}>{t.nav.balances}</NavItem>
+            <NavItem to={`/g/${gid}/history`} icon={<ClockIcon />}>{t.nav.history}</NavItem>
+            <NavItem to={`/g/${gid}/settings`} icon={<UsersIcon />}>{t.nav.group}</NavItem>
           </nav>
         )}
         <span className="spacer" />
@@ -179,7 +176,6 @@ function SignedIn({ me }: { me: Me }) {
       </header>
       <UpdateBanner />
       <OfflineBanner />
-      <OutboxSync />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
       <main id="content" className={WIDE.test(pathname) ? 'content wide' : 'content'} tabIndex={-1}>
@@ -190,9 +186,9 @@ function SignedIn({ me }: { me: Me }) {
 }
 
 /** One place of the navigation: icon and a short word; the active one gets the highlight. */
-function NavItem({ to, icon, children }: { to: string; icon: ReactNode; children: ReactNode }) {
+function NavItem({ to, icon, end, children }: { to: string; icon: ReactNode; end?: boolean; children: ReactNode }) {
   return (
-    <NavLink to={to}>
+    <NavLink to={to} end={end}>
       <span className="nav-icon">{icon}</span>
       <span className="nav-label">{children}</span>
     </NavLink>
@@ -200,7 +196,7 @@ function NavItem({ to, icon, children }: { to: string; icon: ReactNode; children
 }
 
 /**
- * The window title follows the heading of the page ("Today · <name>"): an installed
+ * The window title follows the heading of the page ("Expenses · <name>"): an installed
  * app shows it in its window and in the task switcher, a browser in its tab.
  *
  * After a change of page (not on the first load, not after a redirect) the focus moves to the
@@ -276,7 +272,7 @@ function UpdateBanner() {
 }
 
 /**
- * The way back to the household's overview: only in a tab opened from there (lib/entry.ts), and
+ * The way back to the overview of the home apps: only in a tab opened from there (lib/entry.ts), and
  * only to the address the operator configured (VORZIMMA_URL), never one from the request.
  */
 function HomeLink() {

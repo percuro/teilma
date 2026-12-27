@@ -1,7 +1,7 @@
 /**
  * Date arithmetic on ISO calendar days (YYYY-MM-DD), independent of the device time zone.
  * Names of days and months come from Intl in the UI language (src/i18n/core.ts).
- * Taken over from pomale; the server's twin is backend/app/services/recurrence.py.
+ * Taken over from pomale.
  */
 
 export function parseDay(iso: string): Date {
@@ -53,27 +53,14 @@ export function addMonths(iso: string, months: number): string {
   return makeDay(year, month, Math.min(d, lastDay(year, month)));
 }
 
-/** The calendar day and the hour (0–23) on the clock of the given time zone. */
-function clockIn(timeZone: string, now: Date): { day: string; hour: number } {
+/** Today's date in the given time zone (not the device's). */
+export function todayIn(timeZone: string, now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-    hour: '2-digit',
-    hourCycle: 'h23',
   }).formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  // Some engines write midnight as "24" despite h23
-  return { day: `${get('year')}-${get('month')}-${get('day')}`, hour: Number(get('hour')) % 24 };
-}
-
-/**
- * Today's date in the household's time zone (not the device's). With a day end after midnight
- * (e.g. 2), the hours before it still belong to the day before: the same rule as the server's
- * recurrence.today_in, which only compares the clock hour.
- */
-export function todayIn(timeZone: string, now: Date = new Date(), dayEndHour = 0): string {
-  const { day, hour } = clockIn(timeZone, now);
-  return hour < dayEndHour ? addDays(day, -1) : day;
+  return `${get('year')}-${get('month')}-${get('day')}`;
 }

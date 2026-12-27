@@ -1,136 +1,135 @@
 /*
- * machma, "Petrol auf Leinen": petrol on a cool linen, a light top bar, small
- * corners on what is ticked and large ones on sheets, plain system headings set
- * a little heavier. The one highlighted card of a view is petrol with sand.
- * Overdue is a warning (--warn-*), never red: a missed chore is not an error.
- * Role names are shared with fahrma, pomale and kochma; see docs/design-language.md.
- * Every pair is checked by styles/tokens.test.ts.
+ * teilma, "Malz auf Karton": the beer mat on which a round keeps count. Malt brown on light cardboard,
+ * the gold of the beer for the piece that is yours. Owing something is not an error: the word says
+ * which way the money goes, green where it comes, malt where it goes. Red stays with errors and deleting.
+ * Role names are shared with fahrma, pomale, kochma, machma, vorzimma, rennma and leistma; see
+ * docs/design-language.md. Every pair is checked by styles/tokens.test.ts.
  */
 :root {
-  --bg: #f3f2ee;
-  --surface: #fdfdfb;
-  --surface-2: #e7e6e0;
-  --text: #1a2426;
-  --muted: #55605f;
-  --border: #d5d4cc;
-  --border-strong: #788484;
+  --bg: #f5f0e6;
+  --surface: #fffdf9;
+  --surface-2: #ebe3d3;
+  --text: #2a2016;
+  --muted: #675a48;
+  --border: #ddd2bf;
+  --border-strong: #8a7a63;
 
-  --accent: #0e5c63;
-  --accent-fill: #0e5c63;
+  --accent: #7a4a16;
+  --accent-fill: #6f4213;
   --on-accent-fill: #ffffff;
-  --accent-soft: #d5e9e7;
-  --on-accent-soft: #0a454a;
-  --highlight: #d5e9e7;
-  --on-highlight: #0a454a;
+  --accent-soft: #f2e2c6;
+  --on-accent-soft: #5c360c;
+  --highlight: #f4e3c0;
+  --on-highlight: #4f2f0a;
 
-  --chrome: #f3f2ee;
-  --on-chrome: #1a2426;
-  --chrome-muted: #55605f;
-  --chrome-brand: #0e5c63;
-  --chrome-border: #d5d4cc;
+  --chrome: #f5f0e6;
+  --on-chrome: #2a2016;
+  --chrome-muted: #675a48;
+  --chrome-brand: #7a4a16;
+  --chrome-border: #ddd2bf;
   --chrome-focus: #1b5fd1;
 
-  --feature-bg: #0a454a;
-  --feature-text: #eef7f6;
-  --feature-muted: #b3d2cf;
-  --feature-border: #0a454a;
-  --feature-accent: #f2d79e;
-  --feature-fill: #f2d79e;
-  --on-feature-fill: #0a2f33;
-  --feature-danger: #ffc9bd;
+  --feature-bg: #3b2510;
+  --feature-text: #fdf6ea;
+  --feature-muted: #dcc6a4;
+  --feature-border: #3b2510;
+  --feature-accent: #f4c45c;
+  --feature-fill: #f4c45c;
+  --on-feature-fill: #33200c;
+  --feature-danger: #ffc3b3;
   --feature-focus: #ffffff;
 
-  --lit-1: #15757e;
-  --lit-2: #0a4c53;
+  --lit-1: #8a5519;
+  --lit-2: #63390e;
   --on-lit: #ffffff;
-  --mark-1: #0e5c63;
-  --mark-2: #8a5a10;
-  --glass-1: #ffffff;
-  --glass-2: #faf9f5;
-  --sun: #f0cf8c;
+  --mark-1: #7a4a16;
+  --mark-2: #b0740a;
+  --glass-1: #fffefb;
+  --glass-2: #fcf8f0;
+  --sun: #f3c765;
 
-  --plus: #2f6634;
-  --minus: #a8321f;
-  --danger: #a8321f;
+  --plus: #37651f;
+  --minus: #7a4a16;
+  --danger: #b0282e;
   --on-danger: #ffffff;
-  --danger-text: #9c2a18;
-  --danger-bg: #fbe6e0;
-  --warn-bg: #f8ecc9;
-  --warn-text: #5f4300;
-  --info-bg: #e0eaf6;
+  --danger-text: #a02028;
+  --danger-bg: #fae3e2;
+  --warn-bg: #fbeab2;
+  --warn-text: #5c4400;
+  --info-bg: #e0eaf4;
   --info-text: #27507f;
-  --ok-bg: #dcecd2;
-  --ok-text: #1f4a1c;
+  --ok-bg: #dfecd2;
+  --ok-text: #25491a;
 
   --focus: #1b5fd1;
-  --shadow: 0 0.5rem 1.5rem rgb(26 36 38 / 0.16);
+  --shadow: 0 0.5rem 1.5rem rgb(42 32 22 / 0.16);
 
-  --radius-s: 0.25rem;
-  --radius-m: 0.75rem;
-  --radius-l: 1.25rem;
-  --radius-button: 0.625rem;
-  --radius-field: 0.5rem;
+  --radius-s: 0.5rem;
+  --radius-m: 0.875rem;
+  --radius-l: 1.375rem;
+  --radius-button: 0.875rem;
+  --radius-field: 0.625rem;
   --radius-pill: 999px;
-  /* The system face, set at weight 650 by app.css; no web font */
+  /* The shared face; no web font of its own */
   --font-display: var(--font-ui);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1718;
-    --surface: #162021;
-    --surface-2: #202b2c;
-    --text: #e5eeed;
-    --muted: #9db0af;
-    --border: #2e3b3c;
-    --border-strong: #6d8283;
+    --bg: #16110b;
+    --surface: #201911;
+    --surface-2: #2e2519;
+    --text: #f4ecdf;
+    --muted: #b9ab96;
+    --border: #3d3222;
+    --border-strong: #8d7d66;
 
-    --accent: #80d0cc;
-    --accent-fill: #80d0cc;
-    --on-accent-fill: #062a2d;
-    --accent-soft: #153b3e;
-    --on-accent-soft: #bfe8e5;
-    --highlight: #1b4447;
-    --on-highlight: #c6edea;
+    --accent: #efc27b;
+    --accent-fill: #efc27b;
+    --on-accent-fill: #33200a;
+    --accent-soft: #40301a;
+    --on-accent-soft: #f6d9a6;
+    --highlight: #46341b;
+    --on-highlight: #f9e4bd;
 
-    --chrome: #0f1718;
-    --on-chrome: #e5eeed;
-    --chrome-muted: #9db0af;
-    --chrome-brand: #80d0cc;
-    --chrome-border: #2e3b3c;
+    --chrome: #16110b;
+    --on-chrome: #f4ecdf;
+    --chrome-muted: #b9ab96;
+    --chrome-brand: #efc27b;
+    --chrome-border: #3d3222;
     --chrome-focus: #8cb6ff;
 
-    --feature-bg: #153b3e;
-    --feature-text: #e3f4f2;
-    --feature-muted: #a8cac7;
-    --feature-border: #153b3e;
-    --feature-accent: #f2d79e;
-    --feature-fill: #f2d79e;
-    --on-feature-fill: #0a2f33;
-    --feature-danger: #ffb4a6;
+    --feature-bg: #3d2813;
+    --feature-text: #fdf6ea;
+    --feature-muted: #dcc6a4;
+    --feature-border: #553a1d;
+    --feature-accent: #f4c45c;
+    --feature-fill: #f4c45c;
+    --on-feature-fill: #33200c;
+    --feature-danger: #ffb7a8;
     --feature-focus: #8cb6ff;
 
-    --lit-1: #a5e6df;
-    --lit-2: #5fbdb9;
-    --on-lit: #062a2d;
-    --mark-1: #80d0cc;
-    --mark-2: #f2d79e;
-    --glass-1: #1a2627;
-    --glass-2: #121b1c;
-    --sun: #a8dcd4;
+    --lit-1: #f8d699;
+    --lit-2: #dda552;
+    --on-lit: #33200a;
+    --mark-1: #dcb583;
+    --mark-2: #f4b93c;
+    --glass-1: #261d13;
+    --glass-2: #1a140d;
+    --sun: #c48a33;
 
-    --plus: #9ccf8a;
-    --minus: #ff9a85;
-    --danger: #ff9a85;
-    --on-danger: #2a0b06;
-    --danger-text: #ffa593;
-    --danger-bg: #3b1c1a;
-    --warn-bg: #3a3016;
-    --warn-text: #f4d58a;
+    --plus: #a6d188;
+    --minus: #dcb583;
+    --danger: #ff9a96;
+    --on-danger: #2c0709;
+    --danger-text: #ffa5a1;
+    --danger-bg: #40191b;
+    --warn-bg: #3d3212;
+    --warn-text: #f7d779;
     --info-bg: #1f2e44;
     --info-text: #b4cdf0;
-    --ok-bg: #24371f;
-    --ok-text: #b9e2aa;
+    --ok-bg: #26371d;
+    --ok-text: #bce2a4;
 
     --focus: #8cb6ff;
     --shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.5);

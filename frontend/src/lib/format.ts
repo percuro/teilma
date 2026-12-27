@@ -14,7 +14,7 @@ export interface Format {
   date(iso: string | null | undefined): string;
   /** A moment stored by the server in UTC ("2026-12-01T07:00:00"), in the device's time zone: "01.12.2026, 08:00" */
   moment(utc: string): string;
-  /** The weekday of a day, short, for the band of the calendar leaf: "Di", "Tue" */
+  /** The weekday of a day, short: "Di", "Tue" */
   weekday(iso: string): string;
   /** A day near today: "Di 8.12.", "Tue 8 Dec" */
   short(iso: string): string;
@@ -57,4 +57,12 @@ export function createFormat(lang: Language): Format {
     long: (iso) => longDays.format(utcDay(iso)),
     moment: (utc) => moments.format(new Date(/[zZ]|[+-]\d\d:\d\d$/.test(utc) ? utc : `${utc}Z`)),
   };
+}
+
+/** Two letters for the circle next to a name: "Lena" → "LE", "Anna Berg" → "AB". */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  const letters = words.length > 1 ? [...words[0]][0] + [...words[1]][0] : [...words[0]].slice(0, 2).join('');
+  return letters.toLocaleUpperCase();
 }

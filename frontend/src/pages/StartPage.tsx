@@ -1,26 +1,34 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch, errorText } from '../lib/api';
 import type { Group } from '../lib/types';
 import { ME_KEY } from '../hooks/useMe';
 import { useSession } from '../hooks/useSession';
-import { readLastGroup } from '../lib/storage';
+import { UsersIcon } from '../components/Icons';
+import { SettingRow } from '../components/SettingRow';
 import { useT } from '../i18n';
 
+/** Every group of the person, and the way to a new one. */
 export function StartPage() {
   const t = useT();
-  const me = useSession();
-  if (me.groups.length > 0) {
-    const remembered = readLastGroup();
-    const target = me.groups.find((g) => g.id === remembered) ?? me.groups[0];
-    return <Navigate to={`/g/${target.id}`} replace />;
-  }
+  const { groups } = useSession();
   return (
     <>
-      <h1>{t.start.welcome}</h1>
-      <p>{t.start.intro}</p>
-      <div className="card"><CreateGroup /></div>
+      <h1>{t.start.title}</h1>
+      {groups.length === 0 ? (
+        <p>{t.start.intro}</p>
+      ) : (
+        <ul className="group">
+          {groups.map((group) => (
+            <SettingRow key={group.id} icon={<UsersIcon />} title={group.name} to={`/g/${group.id}`} />
+          ))}
+        </ul>
+      )}
+      <section className="card" aria-labelledby="new-group">
+        <h2 id="new-group" className="mt-0">{t.start.newGroup}</h2>
+        <CreateGroup />
+      </section>
     </>
   );
 }
@@ -33,8 +41,7 @@ export function CreateGroup() {
   const create = useMutation({
     mutationFn: () => apiFetch<Group>('/v1/groups', { method: 'POST', body: JSON.stringify({ name }) }),
     onSuccess: (group) => {
-      // Navigate first, then reload "me"; otherwise the start page redirects to the household first
-      navigate(`/g/${group.id}/household`);
+      navigate(`/g/${group.id}/settings`);
       void queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
   });

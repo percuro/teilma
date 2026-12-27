@@ -1,9 +1,8 @@
-/** The calendar leaf of the app icon with its circular arrow, next to the name in the top bar. */
+/** The beer mat of the app icon with its strokes and the piece cut out, next to the name in the top bar. */
 export const BrandMark = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="4" y="5" width="16" height="16" rx="2.5" />
-    <path d="M4 9.5h16M8.5 3v4M15.5 3v4" />
-    <path d="M14.6 13.2a3.4 3.4 0 1 1-4.6-.4" />
-    <path d="M9.4 11.4l1 1.6-1.6 1" />
+    <path d="M11.4 12.6L19 15.4A8.1 8.1 0 1 1 14.2 5z" />
+    <path d="M17.2 2.6a8.6 8.6 0 0 1 4.6 8.9l-6.7-2.4z" fill="currentColor" strokeWidth="1.6" />
+    <path d="M6.7 10.4v4.2M9.4 10.4v4.2" strokeWidth="1.7" />
   </svg>
 );

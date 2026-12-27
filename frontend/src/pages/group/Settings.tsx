@@ -1,16 +1,15 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../../components/feedback-context';
-import { Options } from '../../components/Options';
 import { useGroupMutation } from '../../hooks/useGroupData';
 import { ME_KEY } from '../../hooks/useMe';
 import { useT } from '../../i18n';
 import { errorText } from '../../lib/api';
 import type { Group } from '../../lib/types';
 
-type Change = Partial<Pick<Group, 'name' | 'timezone' | 'day_end_hour'>>;
+type Change = Partial<Pick<Group, 'name' | 'timezone' | 'currency' | 'simplify'>>;
 
-/** Name, zone and end of the day decide what "today" is for everyone: the profile is loaded again as well. */
+/** The profile carries the names of the groups and "today": it is loaded again as well. */
 function useChangeGroup(onSaved?: () => void) {
   const queryClient = useQueryClient();
   const save = useGroupMutation<Change>('PATCH', () => '', (change) => change);
@@ -95,24 +94,44 @@ export function Timezone({ group, onDone }: FormProps) {
   );
 }
 
-const DAY_END_HOURS = [0, 1, 2, 3, 4, 5];
+const CURRENCIES = ['EUR', 'CHF', 'USD', 'GBP', 'CZK', 'HUF', 'PLN', 'SEK', 'NOK', 'DKK'];
+
+export function Currency({ group, onDone }: FormProps) {
+  const t = useT();
+  const g = t.group;
+  const [currency, setCurrency] = useState(group.currency);
+  const { save, change } = useChangeGroup(useSavedAndDone(onDone));
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    change({ currency });
+  };
+  return (
+    <form className="form" onSubmit={submit}>
+      <label className="field">
+        <span>{g.currency}</span>
+        <select value={currency} disabled={group.currency_locked} onChange={(e) => setCurrency(e.target.value)}>
+          {CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
+        </select>
+        {group.currency_locked && <span className="hint">{g.currencyLocked}</span>}
+      </label>
+      {save.isError && <p className="error m-0" role="alert">{errorText(save.error)}</p>}
+      <button type="submit" className="button primary" disabled={save.isPending || group.currency_locked || currency === group.currency}>{t.common.save}</button>
+    </form>
+  );
+}
 
 /** Applies at once. */
-export function DayEnd({ group }: { group: Group }) {
+export function Simplify({ group }: { group: Group }) {
   const g = useT().group;
   const { save, change } = useChangeGroup();
   // What was tapped, until the server answered
-  const chosen = save.isPending ? (save.variables.day_end_hour ?? group.day_end_hour) : group.day_end_hour;
+  const chosen = save.isPending ? (save.variables.simplify ?? group.simplify) : group.simplify;
   return (
     <>
-      <Options
-        quiet
-        name="day-end"
-        label={g.dayEnd}
-        value={String(chosen)}
-        options={DAY_END_HOURS.map((hour) => ({ value: String(hour), title: hour === 0 ? g.dayEndMidnight : g.dayEndAt(hour) }))}
-        onChange={(value) => change({ day_end_hour: Number(value) })}
-      />
+      <label className="check">
+        <input type="checkbox" checked={chosen} onChange={(e) => change({ simplify: e.target.checked })} />
+        <span>{g.simplify}<span className="hint">{g.simplifyHint}</span></span>
+      </label>
       {save.isError && <p className="error" role="alert">{errorText(save.error)}</p>}
     </>
   );

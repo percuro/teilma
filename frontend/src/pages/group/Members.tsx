@@ -20,7 +20,7 @@ interface MemberDetailsProps {
   onRename: () => void;
 }
 
-/** Someone of the household: their part in it, and what an admin can do about it. */
+/** Someone of the group: their part in it, and what an admin can do about it. */
 export function MemberDetails({ member, isAdmin, onLink, onRename }: MemberDetailsProps) {
   const g = useT().group;
   const f = useFormat();
@@ -75,7 +75,7 @@ function MemberActions({ member, onLink, onRename }: Omit<MemberDetailsProps, 'i
   );
 }
 
-/** A link for one person, by e-mail as well where the instance can: into the household, or into the place of a member. */
+/** A link for one person, by e-mail as well where the instance can: into the group, or into the place of a member. */
 export function LinkCreator({ path, label }: { path: string; label: string }) {
   const g = useT().group;
   const mail = useMeta().data?.mail;
@@ -142,7 +142,7 @@ export function RenameMember({ member, onDone }: { member: Member; onDone: () =>
   );
 }
 
-/** A member without an account, such as a child. */
+/** A member without an account. */
 export function AddPerson({ onDone }: { onDone: () => void }) {
   const t = useT();
   const { toast } = useFeedback();

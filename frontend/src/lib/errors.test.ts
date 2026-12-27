@@ -13,7 +13,7 @@ describe('describeError', () => {
 
   it('translates known codes with their parameters', () => {
     const detail = { code: 'limit_reached', params: { limit: 'members_per_group', max: 5 }, message: 'Limit reached: at most 5' };
-    expect(describeError(detail, de)).toBe('Limit reached: a household can have at most 5 members here.');
+    expect(describeError(detail, de)).toBe('Limit reached: a group can have at most 5 members here.');
   });
 
   it('falls back to the server message for unknown codes', () => {

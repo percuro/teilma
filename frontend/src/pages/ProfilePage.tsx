@@ -4,7 +4,7 @@ import { APP_NAME } from '../app/brand';
 import { AppearanceChoice } from '../components/AppearanceChoice';
 import { useFeedback } from '../components/feedback-context';
 import {
-  BellIcon, CalendarIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, KeyIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, PlusIcon,
+  BellIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, KeyIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, PlusIcon,
   ShieldIcon, SlidersIcon, TrashIcon, UserIcon, UsersIcon,
 } from '../components/Icons';
 import { LegalLinks } from '../components/LegalLinks';
@@ -24,7 +24,6 @@ import { apiFetch, errorText } from '../lib/api';
 import { storedAppearance } from '../lib/appearance';
 import { callbackErrorText } from '../lib/oidc';
 import { ApiKeys } from './account/ApiKeys';
-import { CalendarFeed } from './account/Calendar';
 import { DeleteAccount } from './account/DeleteAccount';
 import { Devices } from './account/Devices';
 import { EmailForm } from './account/Email';
@@ -64,7 +63,7 @@ export function ProfilePage() {
       <div className="settings">
         <div>
           <Personal show={show} />
-          <Households show={show} />
+          <Groups show={show} />
           <Connections show={show} />
         </div>
         <div>
@@ -95,50 +94,43 @@ function Personal({ show }: GroupProps) {
   );
 }
 
-/** Each leads to the page of the household, where its members and settings are. */
-function Households({ show }: GroupProps) {
+/** Each leads to the page of the group, where its members and settings are. */
+function Groups({ show }: GroupProps) {
   const p = useT().profile;
   const { groups } = useSession();
   return (
-    <SettingGroup title={p.households}>
+    <SettingGroup title={p.groups}>
       {groups.map((group) => (
         <SettingRow
           key={group.id}
           icon={<UsersIcon />}
           title={group.name}
           value={group.role === 'admin' ? p.groupAdmin : p.groupMember}
-          to={`/g/${group.id}/household`}
+          to={`/g/${group.id}/settings`}
         />
       ))}
-      <SettingRow icon={<PlusIcon />} title={groups.length ? p.newGroupName : p.firstGroupName} onOpen={() => show('household')} />
+      <SettingRow icon={<PlusIcon />} title={groups.length ? p.newGroupName : p.firstGroupName} onOpen={() => show('group')} />
     </SettingGroup>
   );
 }
 
 function Connections({ show }: GroupProps) {
   const t = useT();
-  const { notifications: n, calendar: c, apiKeys: k } = t;
+  const { notifications: n, apiKeys: k } = t;
   const push = !!useMeta().data?.vapid_public_key;
-  // Calendar and keys belong to a household
-  const inHousehold = useSession().groups.length > 0;
+  // Keys are of no use without a group
+  const inGroup = useSession().groups.length > 0;
   const notified = useNotifications().data;
   const keys = useApiKeys().data;
-  if (!push && !inHousehold) return null;
+  if (!push && !inGroup) return null;
   const said = notified && (
     notified.devices === 0 ? n.nowhere
-      : !notified.this_device ? n.elsewhere
-        : notified.settings.digest ? n.dailyAt(n.hour(notified.settings.digest_hour)) : n.here
+      : !notified.this_device ? n.elsewhere : n.here
   );
-  const calendars = keys?.filter((key) => key.scopes.includes('calendar')).length;
   return (
     <SettingGroup title={t.profile.connections}>
       {push && <SettingRow icon={<BellIcon />} title={n.title} value={said} onOpen={() => show('notifications')} />}
-      {inHousehold && (
-        <>
-          <SettingRow icon={<CalendarIcon />} title={c.name} value={calendars === undefined ? undefined : calendars ? c.some(calendars) : c.none} onOpen={() => show('calendar')} />
-          <SettingRow icon={<KeyIcon />} title={k.title} value={keys && k.count(keys.length)} onOpen={() => show('keys')} />
-        </>
-      )}
+      {inGroup && <SettingRow icon={<KeyIcon />} title={k.title} value={keys && k.count(keys.length)} onOpen={() => show('keys')} />}
     </SettingGroup>
   );
 }
@@ -215,14 +207,11 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
       return sheet(p.language, p.languageTitle, <LanguageChoice />);
     case 'appearance':
       return sheet(p.appearance, p.appearanceTitle, <AppearanceChoice label={p.appearance} options={p.appearances} />, { text: p.appearanceHint });
-    case 'household':
+    case 'group':
       return sheet(me.groups.length ? p.newGroupName : p.firstGroupName, p.newGroupTitle, <CreateGroup />, { text: p.newGroupText, fields: true });
     case 'notifications':
       if (!meta?.vapid_public_key) return null;
       return sheet(t.notifications.title, t.notifications.question, <Notifications />);
-    case 'calendar':
-      if (me.groups.length === 0) return null;
-      return sheet(t.calendar.name, t.calendar.title, <CalendarFeed />, { text: t.calendar.intro });
     case 'keys':
       if (me.groups.length === 0) return null;
       return sheet(t.apiKeys.title, t.apiKeys.sheetTitle, <ApiKeys />, { text: t.apiKeys.intro });

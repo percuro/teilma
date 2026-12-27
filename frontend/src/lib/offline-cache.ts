@@ -1,15 +1,12 @@
 /**
  * What the app needs without a connection is kept on this device and restored when the app
- * starts: the account, the household with its members, and its board (lists and tasks), so
- * something can be ticked off in a cellar without a signal.
+ * starts: the account and the group with its members, so the app also opens without a signal.
  */
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Me } from './types';
 
 export const CACHE_KEY = 'app:cache';
 const VERSION = 2;
-// The household and its board (every list and task with what is due)
-const GROUP_PATHS = /^(|\/board)$/;
 
 interface Saved {
   v: number;
@@ -18,7 +15,8 @@ interface Saved {
 
 export function isKept(key: QueryKey): boolean {
   if (key.length === 1 && key[0] === 'me') return true;
-  return key.length === 3 && key[0] === 'group' && typeof key[2] === 'string' && GROUP_PATHS.test(key[2]);
+  // Of a group only the group itself (the path '' of useGroupQuery)
+  return key.length === 3 && key[0] === 'group' && key[2] === '';
 }
 
 function storage(): Storage | null {

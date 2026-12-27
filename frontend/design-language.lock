@@ -1,4 +1,4 @@
 # The version of the shared design language in this app (frontend/scripts/design-pull.sh)
-app=machma
+app=teilma
 version=v9
 commit=329a860b7269542948409696be6153157f5eeb34

@@ -1,4 +1,4 @@
-import { initials } from '../lib/tasks';
+import { initials } from '../lib/format';
 import type { Member } from '../lib/types';
 
 /** Initials in a circle; a member without an account has a dashed ring, the person themselves the accent. */

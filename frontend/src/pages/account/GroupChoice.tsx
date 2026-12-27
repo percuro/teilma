@@ -1,7 +1,7 @@
 import { useSession } from '../../hooks/useSession';
 
-/** Which household a key is for; only asked when there is more than one. */
-export function HouseholdChoice({ label, value, onChange }: { label: string; value: number; onChange: (id: number) => void }) {
+/** Which group a key is for; only asked when there is more than one. */
+export function GroupChoice({ label, value, onChange }: { label: string; value: number; onChange: (id: number) => void }) {
   const { groups } = useSession();
   if (groups.length < 2) return null;
   return (

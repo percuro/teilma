@@ -8,7 +8,7 @@ import { apiFetch } from '../../lib/api';
 import type { DeletionPreview } from '../../lib/types';
 import { Refusal } from './Reauth';
 
-/** Ends the account: what happens to the households is said before. */
+/** Ends the account: what happens to the groups is said before. */
 export function DeleteAccount() {
   const a = useT().account;
   const { confirm } = useFeedback();

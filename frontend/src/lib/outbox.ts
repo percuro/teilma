@@ -1,6 +1,6 @@
 /**
  * A queue of actions kept on the device: shown at once, sent in the order they were done as
- * soon as the server can be reached. Ticking off tasks has one.
+ * soon as the server can be reached.
  *
  * Every action has a random id that goes along as Idempotency-Key: if a request arrived but its
  * answer got lost, sending it again does not do it twice. An action the server refuses (not a
@@ -30,7 +30,7 @@ export interface Outbox<A> {
   /** For useSyncExternalStore: the same array until something changes. */
   all(): Queued<A>[];
   subscribe(listener: () => void): () => void;
-  /** ``replaces``: a waiting action this one makes pointless (the earlier tick of the same line). */
+  /** ``replaces``: a waiting action this one makes pointless (an earlier state of the same line). */
   add(userId: number, groupId: number, action: A, replaces?: (waiting: Queued<A>) => boolean): Queued<A>;
   remove(id: string): void;
   /** Logged out: nothing of this person stays on the device. */

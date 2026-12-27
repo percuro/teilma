@@ -25,7 +25,7 @@ const updateServiceWorker = registerSW({
 });
 window.addEventListener('app:apply-update', () => void updateServiceWorker(true));
 
-// Offline: start with the last known account and household (see lib/offline-cache.ts)
+// Offline: start with the last known account and group (see lib/offline-cache.ts)
 restoreCache(queryClient);
 persistCache(queryClient);
 

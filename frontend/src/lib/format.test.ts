@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createFormat } from './format';
+import { createFormat, initials } from './format';
 
 describe('createFormat', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -15,4 +15,8 @@ describe('createFormat', () => {
     expect(createFormat('de').moment('2026-12-01T07:00:00')).toBe('01.12.2026, 08:00');
     expect(createFormat('de').moment('2026-12-01T07:00:00Z')).toBe('01.12.2026, 08:00');
   });
+});
+
+it('makes two letters of a name', () => {
+  expect([initials('Lena'), initials('Anna Berg'), initials(' émile '), initials('')]).toEqual(['LE', 'AB', 'ÉM', '?']);
 });

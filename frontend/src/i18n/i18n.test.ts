@@ -40,6 +40,20 @@ describe('translations', () => {
     }
   });
 
+  it('has a text for every error code of the server', () => {
+    const codes = new Set<string>();
+    for (const file of files(BACKEND)) {
+      const source = readFileSync(file, 'utf8');
+      for (const match of source.matchAll(/(?:AppError|error_body|invalid)\(\s*(?:status\.\w+,\s*|\d+,\s*)?"([a-z_]+)"/g)) codes.add(match[1]);
+    }
+    expect(codes.size).toBeGreaterThan(80);
+    // Before the app is reached, or never shown in it
+    for (const quiet of ['validation_error']) codes.delete(quiet);
+    for (const messages of [de, en]) {
+      expect([...codes].filter((code) => !messages.errors[code])).toEqual([]);
+    }
+  });
+
   it('names every event of the security log, every limiter and every way an account was made', () => {
     const events = new Set<string>();
     const limiters = new Set<string>();

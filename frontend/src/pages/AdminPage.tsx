@@ -14,7 +14,7 @@ import { InvitationDetails, InviteForm } from './admin/Invitations';
 import { PersonDetails } from './admin/PersonDetails';
 import { AdminSecurityLog } from './SecurityLog';
 
-/** Instance administration: accounts and invitations; never what a household keeps. */
+/** Instance administration: accounts and invitations; never what a group keeps. */
 export function AdminPage() {
   const me = useSession();
   return me.role === 'admin' ? <Administration /> : <Navigate to="/profile" replace />;

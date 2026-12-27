@@ -5,7 +5,7 @@ export interface ConfirmOptions {
   danger?: boolean;
 }
 
-/** A button in a toast: "Undo" after ticking off. */
+/** A button in a toast: "Undo" after a change. */
 export interface ToastAction {
   label: string;
   onClick: () => void;

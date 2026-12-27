@@ -1,6 +1,6 @@
 /**
- * Marks another app puts on the address when it opens this one (vorzimma, the household's
- * overview). They are read and taken off once, before the router starts: taken off later, they
+ * Marks another app puts on the address when it opens this one (vorzimma, the overview of
+ * the home apps). They are read and taken off once, before the router starts: taken off later, they
  * undid the start page's redirect for people already signed in: a blank page up to fahrma 0.14,
  * kochma 1.2, machma 0.1.0-rc.2 and pomale 1.1.
  *
@@ -45,7 +45,7 @@ export function openedViaProvider(): boolean {
   return viaProvider;
 }
 
-/** This tab came from the household's overview. */
+/** This tab came from the overview of the home apps. */
 export function openedFromHome(): boolean {
   return storage(() => window.sessionStorage.getItem(FROM_HOME)) === '1';
 }

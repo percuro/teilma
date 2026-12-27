@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CopyField } from '../../components/CopyField';
 import { useFeedback } from '../../components/feedback-context';
+import { Options } from '../../components/Options';
 import { queryState } from '../../components/queryState';
 import { API_KEYS_KEY, useApiKeys } from '../../hooks/useApiKeys';
 import { useFormat } from '../../hooks/useFormat';
@@ -9,14 +10,13 @@ import { useSession } from '../../hooks/useSession';
 import { useT } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
 import type { ApiKey, ApiKeyCreated } from '../../lib/types';
-import { HouseholdChoice } from './HouseholdChoice';
+import { GroupChoice } from './GroupChoice';
 
-/** Keys for other apps (a start page, a shortcut): read one household's day, tick off if allowed, nothing else. */
+/** Keys for other apps: the balance over all groups for a start page, or adding expenses in one group. */
 export function ApiKeys() {
   const t = useT();
   const k = t.apiKeys;
   const f = useFormat();
-  const several = useSession().groups.length > 1;
   const { confirm } = useFeedback();
   const queryClient = useQueryClient();
   const keys = useApiKeys();
@@ -34,7 +34,7 @@ export function ApiKeys() {
       {created && (
         <div className="notice key-box" role="status">
           <p className="m-0"><strong>{k.createdTitle(created.label)}</strong> {k.onlyNow}</p>
-          <p className="m-0 small">{k.household}: {created.group_name} · {k.number(created.group_id)}</p>
+          <p className="m-0 small">{created.group_id === null ? k.allGroups : `${k.group}: ${created.group_name} · ${k.number(created.group_id)}`}</p>
           <CopyField value={created.token} label={k.theKey} copy={t.common.copy} copied={t.common.copied}>
             <button type="button" className="button" onClick={() => setCreated(null)}>{t.common.done}</button>
           </CopyField>
@@ -48,8 +48,9 @@ export function ApiKeys() {
                 <span className="title">{key.label}</span>
                 <span className="meta">
                   {[
-                    several && key.group_name,
                     key.scopes.map((scope) => k.scopes[scope] ?? scope).join(', '),
+                    key.group_id === null ? k.allGroups : key.group_name,
+                    k.created(f.date(key.created_at)),
                     key.last_used_at ? k.lastUsed(f.date(key.last_used_at)) : k.neverUsed,
                     key.expires_at && k.expires(f.date(key.expires_at)),
                   ].filter(Boolean).join(' · ')}
@@ -81,7 +82,7 @@ function NewKey({ onCreated, onCancel }: { onCreated: (key: ApiKeyCreated) => vo
   const { groups } = useSession();
   const [label, setLabel] = useState('');
   const [groupId, setGroupId] = useState(groups[0]?.id ?? 0);
-  const [mayTick, setMayTick] = useState(false);
+  const [purpose, setPurpose] = useState<ApiKey['scopes'][number]>('balance');
   const [expiry, setExpiry] = useState('');
   const create = useMutation({
     mutationFn: () =>
@@ -89,8 +90,8 @@ function NewKey({ onCreated, onCancel }: { onCreated: (key: ApiKeyCreated) => vo
         method: 'POST',
         body: JSON.stringify({
           label: label.trim(),
-          group_id: groupId,
-          scopes: mayTick ? ['read', 'tick'] : ['read'],
+          scopes: [purpose],
+          group_id: purpose === 'expenses' ? groupId : null,
           expires_in_days: expiry ? Number(expiry) : null,
         }),
       }),
@@ -110,12 +111,14 @@ function NewKey({ onCreated, onCancel }: { onCreated: (key: ApiKeyCreated) => vo
         <span>{k.label}</span>
         <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} required placeholder={k.labelHint} autoFocus />
       </label>
-      <HouseholdChoice label={k.household} value={groupId} onChange={setGroupId} />
-      <p className="subtle small m-0">{k.mayRead}</p>
-      <label className="check">
-        <input type="checkbox" checked={mayTick} onChange={(e) => setMayTick(e.target.checked)} />
-        <span>{k.mayTick}<span className="hint">{k.mayTickHint}</span></span>
-      </label>
+      <Options
+        name="purpose"
+        label={k.purpose}
+        value={purpose}
+        options={(['balance', 'expenses'] as const).map((scope) => ({ value: scope, title: k.scopes[scope], text: k.scopeHints[scope] }))}
+        onChange={setPurpose}
+      />
+      {purpose === 'expenses' && <GroupChoice label={k.group} value={groupId} onChange={setGroupId} />}
       <label className="field">
         <span>{k.validity}</span>
         <select value={expiry} onChange={(e) => setExpiry(e.target.value)}>

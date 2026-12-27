@@ -1,11 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- machma: a light calendar leaf with a petrol band and a circular arrow, the task that comes back. Full bleed, motif inside the maskable safe zone. -->
-  <rect width="512" height="512" fill="#f3f2ee"/>
-  <rect x="136" y="124" width="240" height="268" rx="30" fill="#fdfdfb" stroke="#0e5c63" stroke-width="20"/>
-  <path d="M136 154a30 30 0 0 1 30-30h180a30 30 0 0 1 30 30v42H136z" fill="#0e5c63"/>
-  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="22">
-    <path d="M196 100v44M316 100v44" stroke="#0e5c63"/>
-    <path d="M308.4 255.2A64 64 0 1 1 222 247.2" stroke="#0e5c63"/>
-    <path d="M190 236l34 10-8 34" stroke="#0e5c63"/>
-  </g>
+  <!-- teilma: a beer mat with five strokes on it, one piece cut out and golden. Full bleed, motif inside the maskable safe zone. -->
+  <rect width="512" height="512" fill="#6f4213"/>
+  <path d="M250.0 260.0L406.0 316.8A166 166 0 1 1 306.8 104.0Z" fill="#fbf1dc"/>
+  <path d="M266.3 252.4L323.1 96.4A166 166 0 0 1 422.3 309.2Z" fill="#f4bd45"/>
+  <path d="M142 208v100M170 208v100M198 208v100M226 208v100M122 294L246 222" fill="none" stroke="#6f4213" stroke-width="15" stroke-linecap="round"/>
 </svg>

@@ -15,7 +15,7 @@ function useChangeMe(onSaved?: () => void) {
       apiFetch<Me>('/v1/auth/me', { method: 'PATCH', body: JSON.stringify(change) }),
     onSuccess: (updated) => {
       queryClient.setQueryData(ME_KEY, updated);
-      // The name stands in the lists of the households as well
+      // The name stands in the member lists of the groups as well
       void queryClient.invalidateQueries({ queryKey: ['group'] });
       onSaved?.();
     },

@@ -7,7 +7,7 @@ import { NOTIFICATIONS_KEY, useNotifications } from '../../hooks/useNotification
 import { useI18n, useT } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
 import { PushError, pushSupport, subscribe, unsubscribe } from '../../lib/push';
-import type { Dependant, NotificationsState, NotifySettings } from '../../lib/types';
+import type { NotificationsState, NotifySettings } from '../../lib/types';
 
 /** Push notifications: on this device, and which ones (for every device of the account). */
 export function Notifications() {
@@ -80,23 +80,22 @@ export function Notifications() {
       {others > 0 && <p className="subtle small m-0">{n.otherDevices(others)}</p>}
       {problem && <p className="error m-0" role="alert">{problem}</p>}
       {(data.this_device || others > 0) && (
-        <Reminders settings={data.settings} dependants={data.dependants} onChange={(settings, done) => save.mutate(settings, { onSettled: done })} />
+        <Kinds settings={data.settings} onChange={(settings, done) => save.mutate(settings, { onSettled: done })} />
       )}
       {data.this_device && <button type="button" className="button" onClick={() => test.mutate()} disabled={test.isPending}>{n.test}</button>}
     </div>
   );
 }
 
-const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
-
-interface RemindersProps {
+interface KindsProps {
   settings: NotifySettings;
-  dependants: Dependant[];
   onChange: (settings: NotifySettings, done: () => void) => void;
 }
 
-/** Which reminders, and when. */
-function Reminders({ settings: saved, dependants, onChange }: RemindersProps) {
+const KINDS = ['expenses', 'changes', 'payments', 'recurring'] as const;
+
+/** What to be told about. */
+function Kinds({ settings: saved, onChange }: KindsProps) {
   const n = useT().notifications;
   // What was just chosen shows at once, until the server has answered
   const [chosen, setChosen] = useState<NotifySettings | null>(null);
@@ -105,43 +104,17 @@ function Reminders({ settings: saved, dependants, onChange }: RemindersProps) {
     setChosen(next);
     onChange(next, () => setChosen(null));
   };
-  const check = (key: 'digest' | 'digest_open' | 'assigned', label: string) => (
-    <label className="check">
-      <input type="checkbox" checked={settings[key]} onChange={(e) => change({ ...settings, [key]: e.target.checked })} />
-      {label}
-    </label>
-  );
-  // Named with the household only when there is more than one to tell apart
-  const several = new Set(dependants.map((person) => person.group_id)).size > 1;
   return (
     <fieldset className="plain form aside">
       <legend className="sr-only">{n.which}</legend>
       <h3 aria-hidden="true">{n.which}</h3>
       <p className="subtle small m-0">{n.whichHint}</p>
-      {check('digest', n.digest)}
-      <label className="field">
-        <span>{n.digestHour}</span>
-        <select value={settings.digest_hour} disabled={!settings.digest} onChange={(e) => change({ ...settings, digest_hour: Number(e.target.value) })}>
-          {HOURS.map((h) => <option key={h} value={h}>{n.hour(h)}</option>)}
-        </select>
-      </label>
-      {check('digest_open', n.digestOpen)}
-      {dependants.map((person) => (
-        <label className="check" key={person.user_id}>
-          <input
-            type="checkbox"
-            checked={settings.digest_for.includes(person.user_id)}
-            disabled={!settings.digest}
-            onChange={(e) => change({
-              ...settings,
-              digest_for: e.target.checked ? [...settings.digest_for, person.user_id] : settings.digest_for.filter((id) => id !== person.user_id),
-            })}
-          />
-          {n.digestFor(several ? `${person.display_name} (${person.group_name})` : person.display_name)}
+      {KINDS.map((kind) => (
+        <label className="check" key={kind}>
+          <input type="checkbox" checked={settings[kind]} onChange={(e) => change({ ...settings, [kind]: e.target.checked })} />
+          <span>{n.kinds[kind].title}<span className="hint">{n.kinds[kind].hint}</span></span>
         </label>
       ))}
-      {dependants.length > 0 && <p className="subtle small m-0">{n.digestForHint}</p>}
-      {check('assigned', n.assigned)}
     </fieldset>
   );
 }

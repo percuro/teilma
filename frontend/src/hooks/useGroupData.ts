@@ -8,12 +8,11 @@ export function useGroupId(): number {
   return Number(groupId);
 }
 
-/** Whether the household id in the URL is a usable number (not "abc" or a leftover path). */
+/** Whether the group id in the URL is a usable number (not "abc" or a leftover path). */
 export const isValidGroupId = (gid: number) => Number.isInteger(gid) && gid > 0;
 
+/** Covers the group itself and everything loaded for it. */
 export const groupKey = (gid: number) => ['group', gid] as const;
-/** The household itself (useGroup); groupKey also covers everything loaded for it. */
-export const groupDataKey = (gid: number) => [...groupKey(gid), ''] as const;
 
 export function useGroupQuery<T>(path: string, enabled = true) {
   const gid = useGroupId();
@@ -27,7 +26,7 @@ export function useGroupQuery<T>(path: string, enabled = true) {
 export const useGroup = () => useGroupQuery<Group>('');
 export const useAudit = () => useGroupQuery<AuditEntry[]>('/audit');
 
-/** Write to the household, then reload all of its data. */
+/** Write to the group, then reload all of its data. */
 export function useGroupMutation<TVars, TResult = unknown>(
   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   path: (vars: TVars) => string,
