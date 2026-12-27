@@ -10,7 +10,7 @@ import { useOpenSheet } from '../hooks/useOpenSheet';
 import { usePeople } from '../hooks/usePeople';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
-import type { Balances, Group, Transfer } from '../lib/types';
+import type { Balances, Group, PersonBalance, Transfer } from '../lib/types';
 import { SettleSheet } from './SettleSheet';
 
 /** Who gets and who owes, and the payments after which nobody does any more. */
@@ -41,16 +41,20 @@ function View({ group, balances }: { group: Group; balances: Balances }) {
   const others = balances.people.filter((person) => person.user_id !== me.id && (people.member(person.user_id)?.active || person.balance_cents !== 0));
   const titleOf = ({ from_user_id: from, to_user_id: to }: Transfer) =>
     from === me.id ? b.youTo(people.fullName(to)) : to === me.id ? b.toYou(people.fullName(from)) : `${people.fullName(from)} → ${people.fullName(to)}`;
+  // With the payments between people the figures add up to the balance
+  const money = (cents: number) => f.money(cents, balances.currency);
+  const figures = (person: PersonBalance, all: string, sent: (amount: string) => string, received: (amount: string) => string) =>
+    [all, person.sent_cents > 0 && sent(money(person.sent_cents)), person.received_cents > 0 && received(money(person.received_cents))].filter(Boolean);
   return (
     <>
       <section className="card feature stand">
         {!mine || mine.balance_cents === 0 ? <p className="fig"><b>{transfers.length > 0 ? b.youEven : b.empty}</b></p> : (
           <dl className="sums">
-            <div><dt>{mine.balance_cents > 0 ? b.youGet : b.youOwe}</dt><dd className="fig"><b>{f.money(mine.balance_cents, balances.currency)}</b></dd></div>
+            <div><dt>{mine.balance_cents > 0 ? b.youGet : b.youOwe}</dt><dd className="fig"><b>{money(mine.balance_cents)}</b></dd></div>
           </dl>
         )}
         <p className="sub">
-          {transfers.length === 0 ? b.emptyText : mine && b.paidAndShare(f.money(mine.paid_cents, balances.currency), f.money(mine.share_cents, balances.currency))}
+          {transfers.length === 0 ? b.emptyText : mine && figures(mine, b.paidAndShare(money(mine.paid_cents), money(mine.share_cents)), b.iSent, b.iReceived).join(' ')}
         </p>
       </section>
       {transfers.length > 0 && (
@@ -64,7 +68,7 @@ function View({ group, balances }: { group: Group; balances: Balances }) {
                     <span className="title">{titleOf(transfer)}</span>
                     {transfer.from_user_id === me.id && <span className="meta">{b.pay}</span>}
                   </span>
-                  <span className="effect"><b>{f.money(transfer.amount_cents, balances.currency)}</b></span>
+                  <span className="effect"><b>{money(transfer.amount_cents)}</b></span>
                   <ChevronRightIcon />
                 </button>
               </li>
@@ -81,7 +85,7 @@ function View({ group, balances }: { group: Group; balances: Balances }) {
                 <span className="row-icon"><Avatar member={people.member(person.user_id)} me={person.user_id === me.id} /></span>
                 <span className="main">
                   <span className="title">{people.name(person.user_id)}</span>
-                  <span className="meta">{b.paidShare(f.money(person.paid_cents, balances.currency), f.money(person.share_cents, balances.currency))}</span>
+                  <span className="meta">{figures(person, b.paidShare(money(person.paid_cents), money(person.share_cents)), b.sent, b.received).join(' · ')}</span>
                 </span>
                 <Effect cents={person.balance_cents} currency={balances.currency} other={person.user_id !== me.id} />
               </div>

@@ -839,6 +839,8 @@ export const en: Messages = {
     youOwe: 'You owe',
     youEven: 'You are even',
     paidAndShare: (paid, share) => `You paid ${paid}, your share is ${share}.`,
+    iSent: (amount) => `You paid back ${amount}.`,
+    iReceived: (amount) => `You got back ${amount}.`,
     transfers: 'How to settle up',
     simplified: 'Combined into as few payments as possible.',
     direct: 'Everyone pays back whoever paid for them.',
@@ -847,6 +849,8 @@ export const en: Messages = {
     pay: 'Pay',
     everyone: 'Everyone in the group',
     paidShare: (paid, share) => `paid ${paid} · share ${share}`,
+    sent: (amount) => `paid back ${amount}`,
+    received: (amount) => `got back ${amount}`,
     enter: 'Enter a payment',
   },
   settle: {

@@ -51,6 +51,10 @@ test('paying someone back: the code, the details to copy, and writing it down', 
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Zahlung eingetragen' })).toBeVisible();
   await expect(page.getByText('Alles ausgeglichen')).toBeVisible();
+  // The payment is part of the figures, otherwise they would not add up to 0
+  const everyone = page.getByRole('main').getByRole('listitem');
+  await expect(everyone.filter({ hasText: /zurückgezahlt €\s25,00/ })).toHaveCount(1);
+  await expect(everyone.filter({ hasText: 'Mika' })).toContainText(/zurückbekommen €\s25,00/);
 
   // Nothing owed, nothing to see
   expect((await request.get(`/api/v1/groups/${group.id}/payout/${mikaId}`)).status()).toBe(404);

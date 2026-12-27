@@ -846,6 +846,8 @@ export const de = {
     youOwe: 'Du schuldest',
     youEven: 'Du bist quitt',
     paidAndShare: (paid: string, share: string) => `Bezahlt hast du ${paid}, dein Anteil ist ${share}.`,
+    iSent: (amount: string) => `Zurückgezahlt hast du ${amount}.`,
+    iReceived: (amount: string) => `Zurückbekommen hast du ${amount}.`,
     transfers: 'So seid ihr quitt',
     simplified: 'Zusammengefasst zu möglichst wenigen Zahlungen.',
     direct: 'Jede Person zahlt denen zurück, die für sie ausgelegt haben.',
@@ -854,6 +856,8 @@ export const de = {
     pay: 'Bezahlen',
     everyone: 'Alle in der Gruppe',
     paidShare: (paid: string, share: string) => `bezahlt ${paid} · Anteil ${share}`,
+    sent: (amount: string) => `zurückgezahlt ${amount}`,
+    received: (amount: string) => `zurückbekommen ${amount}`,
     enter: 'Zahlung eintragen',
   },
   settle: {
