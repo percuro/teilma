@@ -5,13 +5,13 @@ Thanks for your interest! Bug reports, ideas and pull requests are welcome.
 ## Before you start
 
 - For larger changes, open an issue or discussion first so we can agree on the approach.
-- The product idea is deliberately focused: what a household does every day (seeing what is due, ticking it off, handing a chore on) must stay quick on a phone. Ask in an issue before building something large.
+- The product idea is deliberately focused: entering an expense and seeing who owes whom must stay quick on a phone. Left out on purpose: import from other services, reading receipts, single items of a bill, chat, statistics. teilma never moves money. Ask in an issue before building something large.
 - Read [docs/development.md](docs/development.md) to set up the backend, frontend and tests.
 
 ## Pull requests
 
 - One topic per pull request, with tests for changed behaviour.
-- All checks must pass: `ruff check`, `ruff format --check`, backend unit tests, `npm run lint`, `npm test`, `npm run build`, and the Playwright end-to-end tests (CI runs all of them).
+- All checks must pass: `ruff check`, `ruff format --check`, backend unit tests, `npm run lint`, `npm test`, `npm run build`, and the Playwright end-to-end tests (`e2e/local.sh` builds the image and runs them).
 - Database changes need an Alembic migration.
 - English for code, comments, docs and commit messages.
 - The CLA bot asks you to sign the [Contributor License Agreement](CLA.md) once, by commenting on your pull request. This is needed because the project is also licensed commercially.

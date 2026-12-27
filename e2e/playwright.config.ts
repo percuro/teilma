@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
  * E2E_BASE_URL  e.g. http://localhost:8000 (must equal the instance's PUBLIC_URL)
  * E2E_SETUP_TOKEN  setup token from the server log, for a fresh instance
  * E2E_USERNAME / E2E_PASSWORD  account to create (fresh) or log in with
+ * E2E_STATE  where the signed-in browser state is kept (default .auth/state.json)
  */
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:8000';
 
@@ -18,7 +19,7 @@ export default defineConfig({
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL,
-    storageState: '.auth/state.json',
+    storageState: process.env.E2E_STATE ?? '.auth/state.json',
     extraHTTPHeaders: { 'X-App-CSRF': '1', Origin: baseURL },
     trace: 'retain-on-failure',
     locale: 'de-AT',

@@ -28,7 +28,7 @@ export default async function globalSetup(config: FullConfig) {
     await page.getByLabel('Passwort').fill(password);
     await page.getByRole('button', { name: 'Anmelden', exact: true }).click();
   }
-  await expect(page.getByRole('link', { name: 'Profil' })).toBeVisible();
-  await page.context().storageState({ path: '.auth/state.json' });
+  await expect(page.getByRole('link', { name: 'Profil', exact: true })).toBeVisible();
+  await page.context().storageState({ path: process.env.E2E_STATE ?? '.auth/state.json' });
   await browser.close();
 }

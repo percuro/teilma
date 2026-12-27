@@ -8,6 +8,8 @@ RUN npm ci
 COPY frontend/ ./
 # The product name (frontend/src/app/brand.ts reads ../../../brand.json)
 COPY brand.json /brand.json
+# The currencies and their decimals, shared with the backend (../../../currencies.json)
+COPY currencies.json /currencies.json
 RUN npm run build
 
 # --- Runtime: FastAPI serves the API (/api) and the built frontend ----------
@@ -27,6 +29,7 @@ COPY backend/alembic.ini .
 COPY backend/alembic ./alembic
 COPY backend/app ./app
 COPY brand.json ./brand.json
+COPY currencies.json ./currencies.json
 COPY --from=frontend /src/dist ./frontend
 
 # /data holds the SQLite database; a named volume inherits these permissions

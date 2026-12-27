@@ -1,5 +1,46 @@
 # teilma
 
-A small, self-hosted app for sharing costs with your household and friends.
+> **teilma**: Austrian for "let's split it".
+
+A small, self-hosted app for sharing costs in a group: a flat, a trip, a round of friends. It keeps who paid and whose share is what, and says who pays whom to settle up.
 
 > Status: **being built**, not released yet.
+
+- **Groups.** Each has one currency. People join by invitation link with their own account, or are members without an account whom others enter things for.
+- **Divided as it was.** Equally, by amounts, by percent or by shares; several people can have paid; with a category and photos of the receipt.
+- **Balances** per group and across all groups, settled with as few payments as possible (can be turned off per group).
+- **Other currencies** at the reference rate of the European Central Bank or at your own; the rate stays with the expense.
+- **Recurring expenses** are entered on their day.
+- **Paying:** a GiroCode (euro), a PayPal.me link, or IBAN and amount to copy. teilma moves no money; a payment counts once somebody enters it.
+- **Without a connection** groups can still be read and new expenses entered; each arrives exactly once.
+- **Nothing gets lost.** Everybody in a group may change and delete; all of it is in the history, and deleted entries can be restored.
+- Works on the phone as an app on the home screen, light and dark, in German and English.
+
+Left out on purpose: import from other services, reading receipts, single items of a bill, chat, statistics.
+
+## Run it
+
+```bash
+cp .env.example .env      # set PUBLIC_URL and SECRETS_KEY
+docker compose up -d --build
+docker compose logs app   # the setup token for the first account
+```
+
+There is no published image yet: it is built from this repository. A TLS reverse proxy belongs in front: [docs/self-hosting.md](docs/self-hosting.md).
+
+## Documentation
+
+| | |
+|---|---|
+| [Self-hosting](docs/self-hosting.md) | Installation, updates, backups, accounts |
+| [Configuration](docs/configuration.md) | All settings |
+| [Login through your own provider](docs/oidc.md) | OpenID Connect |
+| [How amounts are split and settled](docs/calculation.md) | Shares, rounding, rates, recurring expenses, who pays whom |
+| [Keys for other apps](docs/api.md) | The part of the API that is stable |
+| [Design notes](docs/design.md) | Decisions and why |
+| [Development](docs/development.md) | Structure, tests |
+| [Design language](docs/design-language.md) · [Accessibility](docs/accessibility.md) | |
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE) with an [addendum](LICENSE-ADDENDUM.md). Commercial use: [COMMERCIAL.md](COMMERCIAL.md).

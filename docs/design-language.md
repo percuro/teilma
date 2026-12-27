@@ -1,6 +1,6 @@
 # Design language
 
-machma shares its design language with [fahrma](https://github.com/percuro/fahrma), a cost tracker for shared cars, [pomale](https://github.com/percuro/pomale), a habit tracker, and kochma, a kitchen app, by the same author. All four are web apps that have to feel right in a browser tab and as an installed app on a phone's home screen. They share spacing, type, components and behaviour; colours, shapes and one signature element belong to each app alone.
+teilma shares its design language with fahrma (shared cars), pomale (habits), kochma (kitchen), machma (chores), rennma (training), leistma (money) and vorzimma (the overview of the home apps), by the same author: the same anatomy, a different character. All are web apps that have to feel right in a browser tab and as an installed app on a phone's home screen. They share spacing, type, components and behaviour; colours, shapes and one signature element belong to each app alone.
 
 The apps follow the ergonomic rules of iOS and Android (target sizes, navigation at the bottom, safe areas, the system font) but imitate neither system's look.
 
@@ -11,7 +11,7 @@ The apps follow the ergonomic rules of iOS and Android (target sizes, navigation
 3. **Numbers are exact.** Digits of equal width, right-aligned in lists, and one large figure per view (`.figure`, `.stat.hero`).
 4. **Content before frame.** Groups of rows are quiet panes of glass with an edge of light at the top; only what reacts or lies on top of the page casts a real shadow: tile, sheet, toast.
 5. **At home everywhere.** One layout for the tab, the home-screen app and a desktop window, driven by the window's width and the safe areas.
-6. **One system, two characters.** The same anatomy, a different colour world, shape and signature.
+6. **One system, one character each.** The same anatomy, a different colour world, shape and signature.
 
 ## Foundation
 
@@ -29,11 +29,11 @@ The apps follow the ergonomic rules of iOS and Android (target sizes, navigation
 
 ### Light (since version 8 of the language)
 
-`styles/glass.css` holds what every app of the family looks like: panes with an edge of light, the bar floating above the lower edge of the screen, sheets that follow the finger and are pulled down to close, tiles with one figure and one small instrument, and the spark that leaves a tick. An app adds its colours for it (`--ground`, `--pane`, `--mark-1`, `--mark-2` and the like in `theme.css`) and its own signature. Light, dark or like the device is chosen in the profile and remembered on the device (`lib/appearance.ts`); without a choice the device decides. Forms and long lists stay calm: no tiles, no glow. With reduced motion nothing moves, with reduced transparency the panes are opaque.
+`styles/glass.css` holds what every app of the family looks like: panes with an edge of light, the bar floating above the lower edge of the screen, sheets that follow the finger and are pulled down to close, and tiles with one figure and one small instrument. An app adds its colours for it (`--ground`, `--pane`, `--mark-1`, `--mark-2` and the like in `theme.css`) and its own signature. Light, dark or like the device is chosen in the profile and remembered on the device (`lib/appearance.ts`); without a choice the device decides. Forms and long lists stay calm: no tiles, no glow. With reduced motion nothing moves, with reduced transparency the panes are opaque.
 
 ### Settings (since version 9)
 
-Profile, household and administration are groups of rows (`components/SettingRow.tsx`): an icon, the name, below it in words what is set, an arrow. Nothing is edited on the overview; a row opens a sheet.
+Profile, group and administration are groups of rows (`components/SettingRow.tsx`): an icon, the name, below it in words what is set, an arrow. Nothing is edited on the overview; a row opens a sheet.
 
 - The arrow means "leads on". What happens at once, such as logging out, is a row without one.
 - A choice of a few saves at once (`components/Options.tsx`); there is a *Save* button only where fields belong together.
@@ -43,37 +43,37 @@ Profile, household and administration are groups of rows (`components/SettingRow
 
 ### Colour roles
 
-Every colour in the interface is a role. Both apps define the same roles in their `styles/theme.css`, once for the light and once for the dark scheme:
+Every colour in the interface is a role. All apps define the same roles in their `styles/theme.css`, once for the light and once for the dark scheme:
 
 - Surfaces: `--bg`, `--surface`, `--surface-2`, `--border` (hairline), `--border-strong` (edge of fields and buttons, at least 3 : 1)
 - Text: `--text`, `--muted`
 - Brand: `--accent` (links), `--accent-fill` / `--on-accent-fill` (primary button), `--accent-soft` / `--on-accent-soft`, `--highlight` / `--on-highlight` (the active place, "now")
 - Frame: `--chrome`, `--on-chrome`, `--chrome-muted`, `--chrome-brand`, `--chrome-border`, `--chrome-focus`
 - The featured card: `--feature-*` (at most one per view)
+- The look: `--lit-*` (what is lit), `--mark-1` / `--mark-2`, `--glass-*` and `--sun`
 - Meaning: `--plus`, `--minus`, `--danger` / `--on-danger`, `--danger-text` / `--danger-bg`, `--warn-*`, `--info-*`, `--ok-*`
 - Other: `--focus`, `--shadow`, the radii `--radius-s/m/l`, `--radius-button`, `--radius-field`, `--radius-pill`, and `--font-display`
 
-`styles/tokens.test.ts` checks 40 pairs of these roles against the contrast minimum in both schemes, and that the theme defines exactly this set.
+`styles/tokens.test.ts` checks 58 pairs of these roles against the contrast minimum in both schemes, and that the theme defines exactly this set.
 
 ### Components
 
 App frame (`.topbar`, `.brand`, `.appnav`, `.content`), button (`.button` with `.primary`, `.quiet`, `.danger`, `.small`, `.icon`), `.icon-button`, `.link-button`, field (`.field`, `.hint`, `.error`), `.chips` / `.chip`, `.stepper`, `.card` (and `.card.feature`), `.list` / `.row`, `.badge`, `.stats` / `.stat`, `.notice`, `.dialog` (a sheet from the bottom on a phone), `.toast`, `.banner`, tables.
 
-## The character of machma: petrol on linen
+## The character of teilma: malt on cardboard
 
 | | |
 |---|---|
-| Colour world | Petrol on a cool linen, a light aqua in the dark scheme; sand only on the one highlighted card of a view |
-| Frame | A light top bar, the name in petrol |
-| Primary button | Petrol with white; in the dark scheme light aqua with dark text |
-| Headings | The system face at weight 650; no web font |
-| Shape | Radii 4 / 12 / 20 px: small corners on the calendar leaf, large ones on sheets and cards |
-| Signature | The calendar leaf: the weekday in a band, the day of the month below. Overdue folds a corner down and says since when in words |
-| App icon | Light: a calendar leaf with a petrol band and a circular arrow |
+| Idea | The beer mat on which a round keeps count: what it cost, who paid, which piece is yours |
+| Colour world | Malt brown on light cardboard, honey on stout in the dark scheme, and the gold of the beer |
+| Frame | A light top bar, the name in malt brown |
+| Primary button | Malt brown with white; in the dark scheme honey with dark text |
+| Headings | Instrument Sans |
+| Shape | Radii 8 / 14 / 22 px, and the circle of the beer mat |
+| Signature | The beer mat: a circle cut into pieces, one per person, yours golden. Small it rims the mark of an expense, large it shows the division while it is entered |
+| App icon | A light beer mat with five strokes on malt brown, one piece of it pulled out in gold |
 
-Overdue uses the warning colours (`--warn-*`), never red: a chore left undone is not an error, and red stays for deleting and failures. There are no points, streaks or rankings; who did what is shown in the order of the household.
-
-Petrol keeps its distance from the colours that carry meaning in all the apps (red for errors and deleting, yellow for warnings, green for "in order") and from the siblings: fahrma is ink blue and amber with a dark top bar, pomale moss green on paper, kochma aubergine on cream.
+Owing something is not an error: the word says which way the money goes, and colour only adds to it, green (`--plus`) where money comes in, malt (`--minus`) where it goes out. Red stays with errors and deleting.
 
 ## Files
 
@@ -83,16 +83,21 @@ frontend/src/styles/tokens.css       spacing, type, sizes, motion     shared
 frontend/src/styles/base.css         element defaults                 shared
 frontend/src/styles/components.css   components                       shared
 frontend/src/styles/utilities.css    helper classes, topmost layer    shared
+frontend/src/styles/glass.css        the look since v8                shared
 frontend/src/styles/tokens.test.ts   contrast test of the theme       shared
 frontend/src/components/Icons.tsx    the icon set                     shared
+frontend/src/hooks/useSheet.ts       a sheet a finger pulls down      shared
+frontend/src/hooks/useOpenSheet.ts   which sheet is open, in the address  shared
+frontend/src/components/SettingRow.tsx, Options.tsx, CopyField.tsx    the parts of the settings  shared
+frontend/src/lib/appearance.ts       light or dark by choice          shared
 frontend/scripts/design-pull.sh      takes the shared files in        shared
 frontend/design-language.lock        the version they come from
-frontend/src/styles/theme.css        colour roles, radii of machma
-frontend/src/styles/app.css          what only machma has
+frontend/src/styles/theme.css        colour roles, radii of teilma
+frontend/src/styles/app.css          what only teilma has
 frontend/src/app/icon.svg            app icon; `node scripts/icons.mjs` writes public/
 ```
 
-The files marked *shared* are identical in fahrma, pomale, kochma and machma; `theme.css` is the theme of machma there. They come from the maintainer's design language, a private repository: `frontend/scripts/design-pull.sh` takes a tagged version of it, `frontend/design-language.lock` names that version, and `frontend/scripts/design-pull.sh --check` shows whether the copies still match it. The copies are checked in, so building never needs that repository. If a change to them is needed, make it here and say so in the pull request; the maintainer carries it into the design language and on to the other projects.
+The files marked *shared* are identical in fahrma, pomale, kochma, machma, vorzimma, rennma, leistma and teilma; `theme.css` is the theme of teilma there. They come from the maintainer's design language, a private repository: `frontend/scripts/design-pull.sh` takes a tagged version of it, `frontend/design-language.lock` names that version, and `frontend/scripts/design-pull.sh --check` shows whether the copies still match it. The copies are checked in, so building never needs that repository. If a change to them is needed, make it here and say so in the pull request; the maintainer carries it into the design language and on to the other projects.
 
 Checks: `npm test` (contrast of the theme), and in `e2e/tests/design.spec.ts` an automatic WCAG 2.2 AA scan of the main pages in both colour schemes, no sideways scrolling at 320 px, the window title and the position of the navigation.
 
