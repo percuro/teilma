@@ -8,7 +8,7 @@ import brand from '../../../brand.json' with { type: 'json' };
 export const APP_NAME: string = brand.name;
 export const APP_SHORT_NAME: string = brand.shortName;
 // Colour of the browser and system bars: the top bar (--chrome in styles/theme.css)
-export const THEME_COLOR = '#f3f2ee';
-export const THEME_COLOR_DARK = '#0f1718';
+export const THEME_COLOR = '#f5f0e6';
+export const THEME_COLOR_DARK = '#16110b';
 // Window colour before the styles have loaded (--bg in styles/theme.css)
-export const BACKGROUND_COLOR = '#f3f2ee';
+export const BACKGROUND_COLOR = '#f5f0e6';

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation, useNavigationType, useParams } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigationType, useParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Me } from '../lib/types';
 import { ME_KEY, useMe } from '../hooks/useMe';
@@ -10,16 +10,19 @@ import { useOidcLabel } from '../hooks/useOidcLabel';
 import { useViaProvider } from '../hooks/useViaProvider';
 import { errorText } from '../lib/api';
 import { loginReturnPath, startOidc } from '../lib/oidc';
-import { isValidGroupId } from '../hooks/useGroupData';
+import { isValidGroupId, OVERVIEW_KEY } from '../hooks/useGroupData';
 import { LoginPage } from '../pages/LoginPage';
 import { loadChunk } from '../app/lazy';
 import { APP_NAME } from '../app/brand';
 import { useT } from '../i18n';
 import { Loading } from './Status';
 import { OfflineBanner } from './OfflineBanner';
+import { OfflineSync } from './OfflineSync';
 import { clearCache } from '../lib/offline-cache';
+import { drafts } from '../lib/drafts';
+import { discardUserPhotos } from '../lib/photo-outbox';
 import { unsubscribeLocally } from '../lib/push';
-import { ChartIcon, ChevronLeftIcon, ClockIcon, ListIcon, UserIcon, UsersIcon } from './Icons';
+import { ChartIcon, ChevronLeftIcon, ClockIcon, ListIcon, PlusIcon, UserIcon, UsersIcon } from './Icons';
 import { openedFromHome } from '../lib/entry';
 import { BrandMark } from './BrandMark';
 
@@ -41,11 +44,17 @@ export function AppLayout() {
     const onUnauthorized = () => queryClient.setQueryData(ME_KEY, null);
     // Logged out or account deleted: nothing of this person stays on the device
     const onLogout = () => {
+      const userId = queryClient.getQueryData<Me | null>(ME_KEY)?.id;
       setLastMe(null);
       clearCache();
+      if (userId !== undefined) {
+        drafts.clear(userId);
+        void discardUserPhotos(userId);
+      }
       // The server ended this device's subscription with the login
       void unsubscribeLocally();
       queryClient.removeQueries({ queryKey: ['group'] });
+      queryClient.removeQueries({ queryKey: OVERVIEW_KEY });
       queryClient.removeQueries({ queryKey: ['notifications'] });
     };
     window.addEventListener('app:unauthorized', onUnauthorized);
@@ -165,6 +174,7 @@ function SignedIn({ me }: { me: Me }) {
           <nav className="appnav" aria-label={t.nav.areas}>
             <NavItem to={`/g/${gid}`} icon={<ListIcon />} end>{t.nav.expenses}</NavItem>
             <NavItem to={`/g/${gid}/balances`} icon={<ChartIcon />}>{t.nav.balances}</NavItem>
+            <Link className="plus-button" to={`/g/${gid}/new`} aria-label={t.expenses.add} title={t.expenses.add} viewTransition><PlusIcon /></Link>
             <NavItem to={`/g/${gid}/history`} icon={<ClockIcon />}>{t.nav.history}</NavItem>
             <NavItem to={`/g/${gid}/settings`} icon={<UsersIcon />}>{t.nav.group}</NavItem>
           </nav>
@@ -176,6 +186,7 @@ function SignedIn({ me }: { me: Me }) {
       </header>
       <UpdateBanner />
       <OfflineBanner />
+      <OfflineSync />
       {/* Screen readers hear the name of the page after a change of page */}
       <p id={ANNOUNCER_ID} className="sr-only" role="status" />
       <main id="content" className={WIDE.test(pathname) ? 'content wide' : 'content'} tabIndex={-1}>

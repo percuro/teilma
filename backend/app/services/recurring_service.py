@@ -223,7 +223,9 @@ def update(
         after = _facts(recurring)
         changed = [key for key in after if before[key] != after[key]]
         diff = {"before": {key: before[key] for key in changed}, "after": {key: after[key] for key in changed}}
-        record(ctx, "recurring", recurring.id, "update", {"title": after["title"], **diff})
+        record(
+            ctx, "recurring", recurring.id, "update", {"title": after["title"], "currency": after["currency"], **diff}
+        )
         ctx.db.commit()
     return recurring, enter_due(ctx, recurring, today)
 

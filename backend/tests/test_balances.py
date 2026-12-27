@@ -91,6 +91,7 @@ class OverviewTests(GroupSetupMixin, unittest.TestCase):
         overview = self.sam.get("/v1/overview").json()
         self.assertEqual(overview["totals"], [{"currency": "EUR", "owed_to_me_cents": 150, "i_owe_cents": 500}])
         self.assertEqual([(p["display_name"], p["cents"]) for p in overview["people"]], [("Alex", -350)])
+        self.assertEqual(len(overview["people"][0]["group_ids"]), 2)
 
 
 class OpenBalanceTests(GroupSetupMixin, unittest.TestCase):

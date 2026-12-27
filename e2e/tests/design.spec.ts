@@ -1,23 +1,29 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { anonymousPage, APP_NAME, createHousehold, fillHousehold, openSetting } from './helpers';
+import { addPerson, anonymousPage, APP_NAME, createGroup, fillGroup, groupToday, openSetting } from './helpers';
 
-/** The pages of a household with something in it, and the profile. */
+/** The pages of a group with something of everything in it, and those around it. */
 async function pagesOf(page: Page) {
-  const { group } = await createHousehold(page.request);
-  // A child without an account, with an open personal link
-  const added = await page.request.post(`/api/v1/groups/${group.id}/members`, { data: { display_name: 'Emma' } });
-  expect(added.status()).toBe(201);
-  const child = ((await added.json()) as { members: { user_id: number; display_name: string }[] }).members.find((m) => m.display_name === 'Emma')!;
-  expect((await page.request.post(`/api/v1/groups/${group.id}/members/${child.user_id}/invite`)).status()).toBe(201);
-  const { list, tasks } = await fillHousehold(page.request, group.id, group.members[0].user_id, child.user_id);
-  // Something in the log for the distribution
-  const done = await page.request.post(`/api/v1/groups/${group.id}/tasks/${tasks.child.id}/done`, { data: { version: tasks.child.version } });
-  expect(done.status()).toBe(200);
+  const { group, me } = await createGroup(page.request);
+  const jonas = await addPerson(page.request, group.id, 'Jonas');
+  const lea = await addPerson(page.request, group.id, 'Léa');
+  expect((await page.request.post(`/api/v1/groups/${group.id}/members/${lea}/invite`)).status()).toBe(201);
+  const { dinner, hotel, payment, recurring } = await fillGroup(page.request, group.id, me, jonas, lea);
+  // A second look at the dinner, so that its history has a change
+  const changed = await page.request.get(`/api/v1/groups/${group.id}/entries/${dinner.id}`);
+  const { version } = (await changed.json()) as { version: number };
+  const update = await page.request.put(`/api/v1/groups/${group.id}/expenses/${dinner.id}`, {
+    data: {
+      title: 'Abendessen am See', amount_cents: 7950, currency: 'EUR', category: 'eating_out', date: await groupToday(page.request, group.id), note: 'Mit Trinkgeld',
+      method: 'amounts', payers: [{ user_id: jonas, amount_cents: 7950 }],
+      shares: [{ user_id: me, value: 2650 }, { user_id: jonas, value: 3500 }, { user_id: lea, value: 1800 }], version,
+    },
+  });
+  expect(update.status(), await update.text()).toBe(200);
   const g = `/g/${group.id}`;
   return [
-    `${g}/today`, `${g}/lists`, `${g}/lists/${list.id}`, `${g}/tasks/${tasks.turns.id}`, `${g}/tasks/new`,
-    `${g}/distribution`, `${g}/household`, '/profile',
+    g, `${g}/balances`, `${g}/history`, `${g}/settings`, `${g}/new`, `${g}/entries/${dinner.id}`, `${g}/entries/${hotel.id}`, `${g}/entries/${payment.id}`,
+    `${g}/entries/${hotel.id}/edit`, `${g}/pay`, `${g}/recurring`, `${g}/recurring/${recurring.id}`, '/', '/profile',
   ];
 }
 
@@ -29,8 +35,8 @@ async function open(page: Page, path: string) {
 
 for (const scheme of ['light', 'dark'] as const) {
   test(`no accessibility violations in the ${scheme} scheme (WCAG 2.2 AA)`, async ({ page, browser }) => {
-    // Every page of a household, each checked by axe: WebKit takes about half a minute
-    test.setTimeout(90_000);
+    // Every page of a group, each checked by axe: WebKit takes about half a minute
+    test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: scheme });
     const found: string[] = [];
     const scan = async (target: Page, path: string) => {
@@ -58,40 +64,39 @@ test('every page fits a window 320 px wide without scrolling sideways', async ({
 });
 
 test('the window title follows the page, the navigation follows the width', async ({ page }) => {
-  const [today] = await pagesOf(page);
-  await open(page, today);
-  await expect(page).toHaveTitle(`Heute · ${APP_NAME}`);
+  const [expenses] = await pagesOf(page);
+  await open(page, `${expenses}/balances`);
+  await expect(page).toHaveTitle(`Salden · ${APP_NAME}`);
 
   const navigation = page.getByRole('navigation', { name: 'Bereiche' });
   const position = () => navigation.evaluate((element) => getComputedStyle(element).position);
   // Phone and tablet: at the bottom, within reach of the thumb; wide window: in the top bar
   await page.setViewportSize({ width: 390, height: 800 });
-  await open(page, today);
+  await open(page, expenses);
   expect(await position()).toBe('fixed');
   // Fixed alone is not enough: inside an element with a filter it would hang from that one
   expect((await navigation.boundingBox())!.y).toBeGreaterThan(600);
-  await expect(navigation.getByRole('link')).toHaveText(['Heute', 'Listen', 'Verteilung', 'Haushalt']);
-  await expect(navigation.getByRole('link', { name: 'Heute' })).toHaveAttribute('aria-current', 'page');
+  await expect(navigation.getByRole('link')).toHaveText(['Ausgaben', 'Salden', '', 'Verlauf', 'Gruppe']);
+  await expect(navigation.getByRole('link', { name: 'Ausgaben' })).toHaveAttribute('aria-current', 'page');
   await page.setViewportSize({ width: 1000, height: 800 });
   expect(await position()).toBe('static');
+  await navigation.getByRole('link', { name: 'Ausgabe eintragen' }).click();
+  await expect(page).toHaveURL(new RegExp(`${expenses}/new$`));
 });
 
-test('a household opens with what is due; an unknown one says so', async ({ page }) => {
-  const [today] = await pagesOf(page);
-  await page.goto(today.replace('/today', ''));
-  await expect(page).toHaveURL(new RegExp(`${today}$`));
-  // The start page remembers the household opened last
+test('the start leads into a group; an unknown one says so', async ({ page }) => {
+  const { group } = await createGroup(page.request);
   await page.goto('/');
-  await expect(page).toHaveURL(new RegExp(`${today}$`));
+  await page.getByRole('link', { name: group.name }).click();
+  await expect(page).toHaveURL(new RegExp(`/g/${group.id}$`));
 
-  await page.goto('/g/999999/today');
-  await expect(page.getByText('Diesen Haushalt gibt es nicht')).toBeVisible();
+  await page.goto('/g/999999');
+  await expect(page.getByText('Diese Gruppe gibt es nicht')).toBeVisible();
   await page.getByRole('link', { name: 'Zur Startseite' }).click();
-  await expect(page).toHaveURL(new RegExp(`${today}$`));
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('light or dark is chosen in the profile, for this device', async ({ page }) => {
-  await createHousehold(page.request);
   await page.emulateMedia({ colorScheme: 'light' });
   await open(page, '/profile');
   const background = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
@@ -107,23 +112,17 @@ test('light or dark is chosen in the profile, for this device', async ({ page })
 });
 
 // E2E_SHOTS=<folder>: pictures of every page, to look at by hand
-test('pictures of every page', async ({ page }) => {
-  const folder = process.env.E2E_SHOTS;
-  test.skip(!folder, 'E2E_SHOTS is not set');
-  test.setTimeout(150_000);
-  const pages = await pagesOf(page);
-  for (const [name, width, colorScheme] of [['phone-light', 390, 'light'], ['phone-dark', 390, 'dark'], ['wide-light', 1100, 'light']] as const) {
+for (const [name, width, colorScheme] of [['phone-light', 390, 'light'], ['phone-dark', 390, 'dark'], ['wide-light', 1100, 'light']] as const) {
+  test(`pictures of every page, ${name}`, async ({ page }) => {
+    const folder = process.env.E2E_SHOTS;
+    test.skip(!folder, 'E2E_SHOTS is not set');
+    test.setTimeout(90_000);
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width, height: 900 });
-    for (const [index, path] of [...pages, `${pages[0]}?tab=week`].entries()) {
+    for (const [index, path] of (await pagesOf(page)).entries()) {
       await open(page, path);
-      await page.waitForTimeout(900);
-      await page.screenshot({ path: `${folder}/${index}-${name}.png`, fullPage: true });
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${folder}/${String(index).padStart(2, '0')}-${name}.png`, fullPage: true });
     }
-    await open(page, pages[0]);
-    await page.getByRole('button', { name: /^Bad putzen/ }).first().click();
-    await page.waitForTimeout(700);
-    await page.screenshot({ path: `${folder}/sheet-${name}.png` });
-    await page.keyboard.press('Escape');
-  }
-});
+  });
+}

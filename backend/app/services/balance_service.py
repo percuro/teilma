@@ -108,14 +108,17 @@ def overview(db: Session, user: User) -> dict:
     balances = balances_of(db, [group.id for group in groups])
     totals: dict[str, list[int]] = defaultdict(lambda: [0, 0])
     people: dict[tuple[int, str], int] = defaultdict(int)
+    places: dict[tuple[int, str], list[int]] = defaultdict(list)
     for group in groups:
         mine = balances[group.id].get(user.id, 0)
         totals[group.currency][0 if mine > 0 else 1] += abs(mine)
         for transfer in transfers_of(db, group, balances[group.id]):
-            if transfer.to_id == user.id:
-                people[transfer.from_id, group.currency] += transfer.cents
-            elif transfer.from_id == user.id:
-                people[transfer.to_id, group.currency] -= transfer.cents
+            if user.id not in (transfer.from_id, transfer.to_id):
+                continue
+            gets = transfer.to_id == user.id
+            key = (transfer.from_id if gets else transfer.to_id, group.currency)
+            people[key] += transfer.cents if gets else -transfer.cents
+            places[key].append(group.id)
     wanted = {person for person, _ in people}
     names = dict(db.execute(select(User.id, User.display_name).where(User.id.in_(wanted))).tuples().all())
     return {
@@ -133,7 +136,13 @@ def overview(db: Session, user: User) -> dict:
             for currency, (plus, minus) in sorted(totals.items())
         ],
         "people": [
-            {"user_id": person, "display_name": names[person], "currency": currency, "cents": cents}
+            {
+                "user_id": person,
+                "display_name": names[person],
+                "currency": currency,
+                "cents": cents,
+                "group_ids": places[person, currency],
+            }
             for (person, currency), cents in sorted(people.items(), key=lambda item: (-abs(item[1]), item[0]))
             if cents
         ],

@@ -5,7 +5,7 @@ import { AppearanceChoice } from '../components/AppearanceChoice';
 import { useFeedback } from '../components/feedback-context';
 import {
   BellIcon, ContrastIcon, DevicesIcon, DownloadIcon, GlobeIcon, KeyIcon, LinkIcon, LockIcon, LogoutIcon, MailIcon, PlusIcon,
-  ShieldIcon, SlidersIcon, TrashIcon, UserIcon, UsersIcon,
+  ScaleIcon, ShieldIcon, SlidersIcon, TrashIcon, UserIcon, UsersIcon,
 } from '../components/Icons';
 import { LegalLinks } from '../components/LegalLinks';
 import { SettingGroup, SettingRow } from '../components/SettingRow';
@@ -13,10 +13,12 @@ import { Sheet } from '../components/Sheet';
 import { useApiKeys } from '../hooks/useApiKeys';
 import { useCallbackParams } from '../hooks/useCallbackParams';
 import { useDevices } from '../hooks/useDevices';
+import { useDrafts } from '../hooks/useDrafts';
 import { useMeta } from '../hooks/useMeta';
 import { useNotifications } from '../hooks/useNotifications';
 import { useOidcLabel } from '../hooks/useOidcLabel';
 import { useOpenSheet, useSheetAfterReturn } from '../hooks/useOpenSheet';
+import { usePayout } from '../hooks/usePayout';
 import { useSession } from '../hooks/useSession';
 import { useSignedOut } from '../hooks/useSignedOut';
 import { useT } from '../i18n';
@@ -30,6 +32,7 @@ import { EmailForm } from './account/Email';
 import { MyData } from './account/MyData';
 import { Notifications } from './account/Notifications';
 import { PasswordForm } from './account/Password';
+import { PayoutForm } from './account/PayoutForm';
 import { LanguageChoice, NameForm } from './account/Personal';
 import { ProviderLink } from './account/SignIn';
 import { LatestEvent, OwnSecurityLog } from './SecurityLog';
@@ -83,13 +86,17 @@ interface GroupProps {
 }
 
 function Personal({ show }: GroupProps) {
-  const p = useT().profile;
+  const t = useT();
+  const p = t.profile;
   const me = useSession();
+  const payout = usePayout().data;
+  const ways = [payout?.iban && t.payout.iban, payout?.paypal && 'PayPal'].filter(Boolean).join(', ');
   return (
     <SettingGroup title={p.personal}>
       <SettingRow icon={<UserIcon />} title={p.name} value={me.display_name} onOpen={() => show('name')} />
       <SettingRow icon={<GlobeIcon />} title={p.language} value={me.locale ? p.languages[me.locale] : p.languageAuto} onOpen={() => show('language')} />
       <SettingRow icon={<ContrastIcon />} title={p.appearance} value={p.appearances[storedAppearance()]} onOpen={() => show('appearance')} />
+      <SettingRow icon={<ScaleIcon />} title={t.payout.title} value={payout && (ways || t.payout.none)} onOpen={() => show('payout')} />
     </SettingGroup>
   );
 }
@@ -170,8 +177,11 @@ function Data({ show }: GroupProps) {
     onSuccess: signedOut,
     onError: (error) => toast(errorText(error)),
   });
+  const waiting = useDrafts().length;
   const ask = async () => {
-    if (await confirm(t.auth.confirmLogout, { confirmLabel: t.auth.logout })) logout.mutate();
+    // Expenses that are only on this device are gone with the account
+    const question = waiting > 0 ? t.offline.logoutWithDrafts(waiting) : t.auth.confirmLogout;
+    if (await confirm(question, { confirmLabel: t.auth.logout, danger: waiting > 0 })) logout.mutate();
   };
   return (
     <SettingGroup title={t.profile.data}>
@@ -207,6 +217,8 @@ function OpenSheet({ name, error, onClose }: { name: string; error: ReactNode; o
       return sheet(p.language, p.languageTitle, <LanguageChoice />);
     case 'appearance':
       return sheet(p.appearance, p.appearanceTitle, <AppearanceChoice label={p.appearance} options={p.appearances} />, { text: p.appearanceHint });
+    case 'payout':
+      return sheet(t.payout.title, t.payout.sheetTitle, <PayoutForm onDone={onClose} />, { text: t.payout.text, fields: true });
     case 'group':
       return sheet(me.groups.length ? p.newGroupName : p.firstGroupName, p.newGroupTitle, <CreateGroup />, { text: p.newGroupText, fields: true });
     case 'notifications':

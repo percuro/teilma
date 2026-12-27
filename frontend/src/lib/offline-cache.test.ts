@@ -21,7 +21,7 @@ describe('restoreCache', () => {
   it('shows the last known account at once, but loads it again on first use', () => {
     // Saved a moment ago: younger than any staleTime
     const me = { id: 7, username: 'kim', email: null };
-    store.set(CACHE_KEY, JSON.stringify({ v: 2, queries: [{ key: ['me'], data: me, updatedAt: Date.now() }] }));
+    store.set(CACHE_KEY, JSON.stringify({ v: 3, queries: [{ key: ['me'], data: me, updatedAt: Date.now() }] }));
     const client = new QueryClient();
     restoreCache(client);
     expect(client.getQueryData(['me'])).toEqual(me);
@@ -30,7 +30,7 @@ describe('restoreCache', () => {
 
   it('ignores what it does not keep and other versions', () => {
     const queries = [{ key: ['group', 1, '/audit'], data: [{ id: 5 }], updatedAt: Date.now() }];
-    store.set(CACHE_KEY, JSON.stringify({ v: 2, queries }));
+    store.set(CACHE_KEY, JSON.stringify({ v: 3, queries }));
     const client = new QueryClient();
     restoreCache(client);
     expect(client.getQueryData(['group', 1, '/audit'])).toBeUndefined();
@@ -41,11 +41,11 @@ describe('restoreCache', () => {
 });
 
 describe('isKept', () => {
-  it('keeps the account and the group', () => {
-    for (const key of [['me'], ['group', 1, '']]) {
+  it('keeps the account, the balances and the latest entries of a group', () => {
+    for (const key of [['me'], ['overview'], ['group', 1, ''], ['group', 1, '/balances'], ['group', 1, 'entries', '']]) {
       expect(isKept(key), key.join(' ')).toBe(true);
     }
-    for (const key of [['group', 1, '/audit'], ['group', 1, '/x'], ['meta']]) {
+    for (const key of [['group', 1, '/audit'], ['group', 1, 'entries', 'q=x'], ['group', 1, 'entry', 7], ['group', 1, '/payout/2'], ['meta']]) {
       expect(isKept(key), key.join(' ')).toBe(false);
     }
   });

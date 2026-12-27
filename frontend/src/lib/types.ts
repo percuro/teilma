@@ -57,6 +57,191 @@ export interface Group {
   members: Member[];
 }
 
+export type Method = 'equal' | 'amounts' | 'percent' | 'shares';
+
+export interface PayerWrite {
+  user_id: number;
+  /** In the expense's currency */
+  amount_cents: number;
+}
+
+export interface ShareWrite {
+  user_id: number;
+  /** Cents of the expense's currency, hundredths of a percent or of a share; not for "equal" */
+  value?: number | null;
+}
+
+/** An expense without its date: a recurring one keeps exactly this. */
+export interface ExpenseBody {
+  title: string;
+  note: string | null;
+  category: string;
+  amount_cents: number;
+  currency: string;
+  /** Another currency than the group's: the rate, or the total as it was charged; neither: the rate of the day */
+  rate?: string | null;
+  total_cents?: number | null;
+  payers: PayerWrite[];
+  method: Method;
+  shares: ShareWrite[];
+}
+
+export interface ExpenseWrite extends ExpenseBody {
+  date: string;
+}
+
+export interface PaymentWrite {
+  date: string;
+  from_user_id: number;
+  to_user_id: number;
+  /** In the group's currency */
+  amount_cents: number;
+  note: string | null;
+}
+
+export interface Receipt {
+  id: number;
+  content_type: string;
+  bytes: number;
+  width: number;
+  height: number;
+  created_by: number;
+  created_at: string;
+}
+
+export interface Entry {
+  id: number;
+  kind: 'expense' | 'payment';
+  date: string;
+  title: string;
+  note: string | null;
+  category: string;
+  amount_cents: number;
+  currency: string;
+  rate: string | null;
+  /** none: the group's own currency; total: the total was entered itself */
+  rate_source: 'none' | 'ecb' | 'manual' | 'total';
+  rate_date: string | null;
+  /** In the group's currency */
+  total_cents: number;
+  method: Method;
+  /** Of a payment: the one who gave the money */
+  payers: { user_id: number; amount_cents: number; total_cents: number }[];
+  /** Of a payment: the one who got it */
+  shares: { user_id: number; value: number | null; total_cents: number }[];
+  receipts: Receipt[];
+  version: number;
+  recurring_id: number | null;
+  /** Entered by another app: the name of its key */
+  source: string | null;
+  created_by: number;
+  created_at: string;
+  updated_at: string | null;
+  deleted_at: string | null;
+  deleted_by: number | null;
+}
+
+/** What a month cost everyone and whoever asks, without payments */
+export interface Month {
+  month: string;
+  total_cents: number;
+  my_share_cents: number;
+}
+
+export interface EntryPage {
+  items: Entry[];
+  next: string | null;
+  months: Month[];
+}
+
+export interface PersonBalance {
+  user_id: number;
+  /** Above 0: gets money; below 0: owes some */
+  balance_cents: number;
+  paid_cents: number;
+  share_cents: number;
+  sent_cents: number;
+  received_cents: number;
+}
+
+export interface Transfer {
+  from_user_id: number;
+  to_user_id: number;
+  amount_cents: number;
+  /** The receiver stored where to send it, and whoever asks is the one to pay */
+  payout: boolean;
+}
+
+export interface Balances {
+  currency: string;
+  simplify: boolean;
+  people: PersonBalance[];
+  transfers: Transfer[];
+}
+
+/** Over all groups; currencies are never added up */
+export interface Overview {
+  groups: { id: number; name: string; currency: string; my_balance_cents: number }[];
+  totals: { currency: string; owed_to_me_cents: number; i_owe_cents: number }[];
+  people: { user_id: number; display_name: string; currency: string; cents: number; group_ids: number[] }[];
+}
+
+export interface Rate {
+  currency: string;
+  rate: string | null;
+  rate_date: string | null;
+}
+
+export type RecurringUnit = 'week' | 'month' | 'year';
+
+export interface RecurringWrite {
+  expense: ExpenseBody;
+  unit: RecurringUnit;
+  every: number;
+  starts_on: string;
+  ends_on: string | null;
+}
+
+export interface Recurring {
+  id: number;
+  expense: ExpenseBody;
+  unit: RecurringUnit;
+  every: number;
+  starts_on: string;
+  ends_on: string | null;
+  next_on: string | null;
+  paused_at: string | null;
+  pause_reason: 'manual' | 'person_left' | 'no_rate' | 'invalid' | null;
+  /** Dates that passed while it was paused */
+  missed: number;
+  version: number;
+  created_by: number;
+  created_at: string;
+}
+
+/** What someone who owes money needs to pay it */
+export interface PayTo {
+  amount_cents: number;
+  currency: string;
+  iban: string | null;
+  holder: string | null;
+  reference: string;
+  /** The code for banking apps: modules per side, and the dark ones as an SVG path */
+  girocode: { size: number; path: string } | null;
+  paypal_url: string | null;
+  updated_at: string;
+}
+
+/** Where the others can pay this account back */
+export interface Payout {
+  iban: string | null;
+  holder: string | null;
+  paypal: string | null;
+  updated_at: string | null;
+  /** Stored with another key than the server has now: enter it again */
+  unreadable: boolean;
+}
+
 export interface AuditEntry {
   id: number;
   user_id: number;
@@ -65,6 +250,13 @@ export interface AuditEntry {
   action: string;
   diff: Record<string, unknown> | null;
   created_at: string;
+  /** Deleted an entry that is still deleted */
+  restorable: boolean;
+}
+
+export interface AuditPage {
+  items: AuditEntry[];
+  next: number | null;
 }
 
 export interface Meta {
@@ -75,7 +267,10 @@ export interface Meta {
   limits: {
     groups_per_user: number | null;
     members_per_group: number | null;
+    receipt_mb_per_group: number | null;
   };
+  /** Photos of receipts can be attached */
+  receipts: boolean;
   /** E-mail is set up: forgotten password, addresses, links by mail */
   mail: boolean;
   /** Web Push: the key for subscribing; null = push notifications are off on this instance */

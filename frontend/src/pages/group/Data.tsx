@@ -2,39 +2,10 @@ import { useState, type FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useFeedback } from '../../components/feedback-context';
-import { queryState } from '../../components/queryState';
-import { useFormat } from '../../hooks/useFormat';
-import { useAudit, useMemberNames } from '../../hooks/useGroupData';
 import { ME_KEY } from '../../hooks/useMe';
 import { useT } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
 import type { Group } from '../../lib/types';
-
-/** What an entry is about, where the server noted it: a title, or the two things that became one. */
-function auditSubject(diff: Record<string, unknown> | null): string | null {
-  if (typeof diff?.title === 'string') return diff.title;
-  if (typeof diff?.from === 'string' && typeof diff?.into === 'string') return `${diff.from} → ${diff.into}`;
-  return null;
-}
-
-export function AuditLog() {
-  const g = useT().group;
-  const f = useFormat();
-  const audit = useAudit();
-  const name = useMemberNames();
-  return queryState([audit], !!audit.data) ?? (
-    <ul className="list">
-      {audit.data!.map((entry) => (
-        <li key={entry.id} className="row">
-          <span className="main">
-            <span className="title">{g.auditEntry(g.entities[entry.entity] ?? entry.entity, g.actions[entry.action] ?? entry.action)}</span>
-            <span className="meta">{[auditSubject(entry.diff), name(entry.user_id), f.date(entry.created_at)].filter(Boolean).join(' · ')}</span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 export function DeleteGroup({ group }: { group: Group }) {
   const g = useT().group;

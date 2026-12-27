@@ -26,15 +26,15 @@ async function created<T>(response: Awaited<ReturnType<APIRequestContext['post']
   return (await response.json()) as T;
 }
 
-/** A new household; the e2e account is its admin. */
-export async function createHousehold(request: APIRequestContext) {
-  const group = await created<Group>(await request.post('/api/v1/groups', { data: { name: uniqueName('Haushalt') } }));
+/** A new group; the e2e account is its admin. */
+export async function createGroup(request: APIRequestContext) {
+  const group = await created<Group>(await request.post('/api/v1/groups', { data: { name: uniqueName('Gruppe') } }));
   return { group, me: group.members[0].user_id };
 }
 
 export const OTHER_PASSWORD = 'e2e-password-456';
 
-/** A one-time link of the household (PUBLIC_URL/invite#<token>). */
+/** A one-time link of the group (PUBLIC_URL/invite#<token>). */
 export async function groupInvite(request: APIRequestContext, groupId: number) {
   return created<{ url: string; expires_at: string }>(await request.post(`/api/v1/groups/${groupId}/invites`));
 }
@@ -78,10 +78,10 @@ export async function confirmDialog(page: Page, button: string | RegExp) {
   await expect(dialog).toBeHidden();
 }
 
-/** The sheet that is open over the page: a setting, a person of the household. */
+/** The sheet that is open over the page: a setting, a person of the group. */
 export const sheet = (page: Page) => page.locator('dialog.sheet');
 
-/** Taps a row of the profile, the household or the administration, found by its name; the sheet it opens. */
+/** Taps a row of the profile, the group or the administration, found by its name; the sheet it opens. */
 export async function openSetting(page: Page, name: string | RegExp) {
   await page.getByRole('main').getByRole('listitem').getByRole('button', { name }).first().click();
   await expect(sheet(page)).toBeVisible();
@@ -191,18 +191,10 @@ export async function axeViolations(page: Page, label: string): Promise<string[]
   return result.violations.map((v) => `${label}: ${v.id} (${v.nodes.length}) ${v.nodes[0].target.join(' ')}`);
 }
 
-export interface TaskRead {
-  id: number;
-  title: string;
-  version: number;
-  due_on: string | null;
-  assignee_id: number | null;
-}
-
-/** The household's day, as the server counts it. */
-export async function householdToday(request: APIRequestContext, groupId: number): Promise<string> {
-  const response = await request.get(`/api/v1/groups/${groupId}`);
-  return ((await response.json()) as { today: string }).today;
+/** The day in the group's time zone. */
+export async function groupToday(request: APIRequestContext, groupId: number): Promise<string> {
+  const { effective_timezone } = (await (await request.get(`/api/v1/groups/${groupId}`)).json()) as { effective_timezone: string };
+  return new Intl.DateTimeFormat('en-CA', { timeZone: effective_timezone }).format(new Date());
 }
 
 export function addDays(iso: string, days: number): string {
@@ -211,41 +203,90 @@ export function addDays(iso: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-export async function createList(request: APIRequestContext, groupId: number, name: string) {
-  return created<{ id: number; name: string }>(await request.post(`/api/v1/groups/${groupId}/lists`, { data: { name } }));
+/** Someone without an account. */
+export async function addPerson(request: APIRequestContext, groupId: number, name: string): Promise<number> {
+  const group = await created<Group>(await request.post(`/api/v1/groups/${groupId}/members`, { data: { display_name: name } }));
+  return group.members.find((m) => m.display_name === name)!.user_id;
 }
 
-export async function createTask(request: APIRequestContext, groupId: number, data: Record<string, unknown>) {
-  return created<TaskRead>(await request.post(`/api/v1/groups/${groupId}/tasks`, { data }));
+export interface EntryRead {
+  id: number;
+  version: number;
+  title: string;
+  total_cents: number;
 }
 
-/** A person without an account (a child) in the household. */
-export async function addChild(request: APIRequestContext, groupId: number, name: string): Promise<number> {
-  const added = await created<Group>(await request.post(`/api/v1/groups/${groupId}/members`, { data: { display_name: name } }));
-  return added.members.find((m) => m.display_name === name)!.user_id;
+/** An expense: in equal parts unless `data` says otherwise. */
+export async function addExpense(
+  request: APIRequestContext, groupId: number, payer: number, people: number[], data: { title: string; amount_cents: number } & Record<string, unknown>,
+) {
+  return created<EntryRead>(await request.post(`/api/v1/groups/${groupId}/expenses`, {
+    data: {
+      date: await groupToday(request, groupId), currency: 'EUR', category: 'other', method: 'equal',
+      payers: [{ user_id: payer, amount_cents: data.amount_cents }], shares: people.map((user_id) => ({ user_id })), ...data,
+    },
+  }));
+}
+
+export async function addPayment(request: APIRequestContext, groupId: number, from: number, to: number, amount_cents: number) {
+  return created<EntryRead>(await request.post(`/api/v1/groups/${groupId}/payments`, {
+    data: { date: await groupToday(request, groupId), from_user_id: from, to_user_id: to, amount_cents },
+  }));
+}
+
+export interface RecurringRead {
+  id: number;
+  version: number;
+  next_on: string | null;
+}
+
+export async function addRecurring(request: APIRequestContext, groupId: number, payer: number, people: number[], data: Record<string, unknown> = {}) {
+  return created<RecurringRead>(await request.post(`/api/v1/groups/${groupId}/recurring`, {
+    data: {
+      unit: 'month', every: 1, starts_on: addDays(await groupToday(request, groupId), 5), ends_on: null, ...data,
+      expense: {
+        title: 'Miete', amount_cents: 90000, currency: 'EUR', category: 'rent', method: 'equal',
+        payers: [{ user_id: payer, amount_cents: 90000 }], shares: people.map((user_id) => ({ user_id })), ...(data.expense as object | undefined),
+      },
+    },
+  }));
+}
+
+/** A smallest picture for a receipt: made in the browser, so that it is a real one. */
+export async function receiptPhoto(page: Page): Promise<Buffer> {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [600, 800];
+    const draw = canvas.getContext('2d')!;
+    draw.fillStyle = '#fff';
+    draw.fillRect(0, 0, 600, 800);
+    draw.fillStyle = '#333';
+    draw.font = '48px sans-serif';
+    for (const [index, line] of ['MARKT', 'Brot 4,20', 'Obst 7,90', 'Summe 12,10'].entries()) draw.fillText(line, 60, 120 + index * 110);
+    return canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+  });
+  return Buffer.from(base64, 'base64');
 }
 
 /**
- * A list "Wohnung" with something of every kind: overdue, due today in turns with a child,
- * soon, counted from when it was done, and a one-off task for some day.
+ * A group with something of everything: three people, one without an account, expenses of two months in
+ * two currencies and in every way of dividing, a payment, and something that comes back.
  */
-export async function fillHousehold(request: APIRequestContext, groupId: number, me: number, child: number) {
-  const today = await householdToday(request, groupId);
-  const list = await createList(request, groupId, 'Wohnung');
-  const base = { list_id: list.id };
-  const tasks = {
-    overdue: await createTask(request, groupId, { ...base, title: 'Pflanzen gießen', due_on: addDays(today, -2), assign_mode: 'person', assignee_id: me }),
-    turns: await createTask(request, groupId, {
-      ...base, title: 'Bad putzen', rule: { freq: 'week' }, anchor_on: today, assign_mode: 'rotation', rotation: [me, child],
-    }),
-    child: await createTask(request, groupId, {
-      ...base, title: 'Zimmer aufräumen', rule: { freq: 'day' }, anchor_on: today, assign_mode: 'person', assignee_id: child,
-    }),
-    soon: await createTask(request, groupId, { ...base, title: 'Bettwäsche wechseln', due_on: addDays(today, 3) }),
-    floating: await createTask(request, groupId, {
-      ...base, title: 'Wasserfilter tauschen', rule: { freq: 'month', interval: 3, base: 'floating' }, anchor_on: addDays(today, 20),
-    }),
-    someday: await createTask(request, groupId, { ...base, title: 'Gewürzregal ausmisten' }),
-  };
-  return { today, list, tasks };
+export async function fillGroup(request: APIRequestContext, groupId: number, me: number, other: number, third: number) {
+  const today = await groupToday(request, groupId);
+  const all = [me, other, third];
+  const add = (payer: number, data: { title: string; amount_cents: number } & Record<string, unknown>, people = all) => addExpense(request, groupId, payer, people, data);
+  const groceries = await add(me, { title: 'Wocheneinkauf', amount_cents: 8640, category: 'groceries' });
+  const dinner = await add(other, {
+    title: 'Abendessen am See', amount_cents: 7450, category: 'eating_out', date: addDays(today, -2), note: 'Mit Trinkgeld',
+    method: 'amounts', shares: [{ user_id: me, value: 2650 }, { user_id: other, value: 3000 }, { user_id: third, value: 1800 }],
+  });
+  const hotel = await add(me, {
+    title: 'Hütte in Graubünden', amount_cents: 24000, currency: 'CHF', rate: '1.0652', category: 'travel', date: addDays(today, -33),
+    method: 'shares', shares: [{ user_id: me, value: 100 }, { user_id: other, value: 100 }, { user_id: third, value: 50 }],
+  });
+  const tickets = await add(third, { title: 'Bahnkarten', amount_cents: 5400, category: 'transport', date: addDays(today, -35) }, [other, third]);
+  const payment = await addPayment(request, groupId, other, me, 4000);
+  const recurring = await addRecurring(request, groupId, me, all);
+  return { today, groceries, dinner, hotel, tickets, payment, recurring };
 }

@@ -2,9 +2,11 @@ import json
 from datetime import date, datetime
 
 from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
 from app.models.audit import AuditEntry
 from app.models.entry import Entry
+from app.models.user import User
 from app.services.access import GroupContext
 
 
@@ -24,6 +26,21 @@ def record(ctx: GroupContext, entity: str, entity_id: int, action: str, data: di
             entity_id=entity_id,
             action=action,
             diff_json=json.dumps(data, default=_default, ensure_ascii=False) if data is not None else None,
+        )
+    )
+
+
+def record_join(db: Session, group_id: int, user: User) -> None:
+    """Someone joined with a link: they are not in the group yet, so there is no context for it."""
+    data = {"display_name": user.display_name, "placeholder": False}
+    db.add(
+        AuditEntry(
+            group_id=group_id,
+            user_id=user.id,
+            entity="member",
+            entity_id=user.id,
+            action="create",
+            diff_json=json.dumps(data, ensure_ascii=False),
         )
     )
 

@@ -30,20 +30,16 @@ export interface Outbox<A> {
   /** For useSyncExternalStore: the same array until something changes. */
   all(): Queued<A>[];
   subscribe(listener: () => void): () => void;
-  /** ``replaces``: a waiting action this one makes pointless (an earlier state of the same line). */
-  add(userId: number, groupId: number, action: A, replaces?: (waiting: Queued<A>) => boolean): Queued<A>;
+  /** With the ``id`` of a waiting action: takes its place, and goes again if it was refused. */
+  put(userId: number, groupId: number, action: A, id?: string): Queued<A>;
   remove(id: string): void;
   /** Logged out: nothing of this person stays on the device. */
-  clear(): void;
-  /** Send a refused action again, changed by ``change`` (a newer version, an answer to a question). */
-  retry(id: string, change?: (action: A) => A): void;
+  clear(userId: number): void;
   /**
    * Send the person's waiting actions, oldest first; stops at the first connection problem.
    * ``onSent`` gets each answer before the action leaves the queue, so the screen never jumps back.
    */
   sync<O>(userId: number, send: (queued: Queued<A>) => Promise<O>, onSent: (queued: Queued<A>, outcome: O) => void): Promise<SyncResult<A>>;
-  /** For tests */
-  reset(): void;
 }
 
 function storage(): Storage | null {
@@ -99,18 +95,15 @@ export function createOutbox<A>(key: string): Outbox<A> {
         globalThis.removeEventListener?.('storage', onStorage);
       };
     },
-    add(userId, groupId, action, replaces) {
+    put(userId, groupId, action, id = newKey()) {
       const current = load();
-      const waiting = replaces ? current.filter((q) => q.error || q.groupId !== groupId || !replaces(q)) : current;
-      const queued: Queued<A> = { id: newKey(), userId, groupId, action, createdAt: new Date().toISOString() };
-      store([...waiting, queued]);
+      const before = current.find((q) => q.id === id);
+      const queued: Queued<A> = { id, userId, groupId, action, createdAt: before?.createdAt ?? new Date().toISOString() };
+      store(before ? current.map((q) => (q.id === id ? queued : q)) : [...current, queued]);
       return queued;
     },
     remove,
-    clear: () => store([]),
-    retry(id, change) {
-      store(load().map((q) => (q.id === id ? { ...q, action: change ? change(q.action) : q.action, error: undefined } : q)));
-    },
+    clear: (userId) => store(load().filter((q) => q.userId !== userId)),
     sync(userId, send, onSent) {
       running ??= (async () => {
         const result: SyncResult<A> = { sent: 0, failed: [] };
@@ -124,7 +117,7 @@ export function createOutbox<A>(key: string): Outbox<A> {
             result.sent += 1;
           } catch (error) {
             if (isNetworkError(error) || !(error instanceof ApiError) || error.status === 401) break;
-            const failed = { ...next, error: { status: error.status, detail: error.detail } };
+            const failed: Queued<A> = { ...next, error: { status: error.status, detail: error.detail } };
             store(load().map((q) => (q.id === next.id ? failed : q)));
             result.failed.push(failed);
           }
@@ -134,9 +127,6 @@ export function createOutbox<A>(key: string): Outbox<A> {
         running = null;
       });
       return running;
-    },
-    reset() {
-      queue = null;
     },
   };
 }

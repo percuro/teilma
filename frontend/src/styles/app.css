@@ -31,8 +31,12 @@ a.button { display: inline-flex; }
 /* ---------- Labels, fields, the top bar ---------- */
 /* The shared label is a heading above rows; it starts a part without the distance to what is above */
 .label:first-child, section > .label:first-child { margin-top: 0; }
+:not(h1) + section > .label:first-child { margin-top: var(--space-5); }
 .settings section > .label { margin-top: var(--space-5); }
 .field > .hint { font-weight: 400; }
+.field > label { font-size: var(--text-sm); font-weight: 600; }
+/* Here it is a link among the links of the navigation, and still a filled button */
+.appnav .plus-button { min-height: 0; border-radius: 50%; color: var(--on-lit); }
 .spacer { flex: 1; }
 
 /* ---------- Initials in a circle; a member without an account has a dashed ring ---------- */
@@ -53,3 +57,132 @@ a.button { display: inline-flex; }
 .toast .toast-actions { display: inline-flex; gap: var(--space-1); margin-left: var(--space-2); padding: 0; background: none; box-shadow: none; animation: none; pointer-events: auto; }
 .toast .toast-actions .button { min-height: var(--tap); background: none; color: inherit; border-color: currentColor; }
 .toast .toast-actions .button:focus-visible { outline-color: var(--bg); }
+
+/* ---------- Where someone stands: the one card of a page that is emphasised ---------- */
+.stand > * { margin: 0; }
+.stand { display: grid; gap: var(--space-3); }
+.stand .button-row { margin-top: 0; }
+.stand > .button { justify-self: start; }
+.stand .fig b { overflow-wrap: anywhere; }
+/* One amount for each currency: they are never added up */
+.sums { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
+.sums dt { color: var(--feature-muted); font-size: var(--text-sm); }
+.sums dd { margin: 0; }
+.stand .beside { align-items: center; gap: var(--space-5); }
+.stand .beside > div { display: grid; gap: var(--space-1); }
+.stand .beside p { margin: 0; }
+
+/* ---------- An amount and which way it goes ---------- */
+.effect { flex: none; display: grid; justify-items: end; text-align: end; max-width: 50%; }
+.effect .word { color: var(--muted); font-size: var(--text-xs); }
+.effect b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.effect.plus b { color: var(--plus); }
+.effect.minus b { color: var(--minus); }
+.card.feature .effect { justify-items: start; text-align: start; max-width: none; }
+.card.feature .effect .word { color: var(--feature-muted); font-size: var(--text-sm); }
+.card.feature .effect b { color: var(--feature-text); font-size: var(--text-md); }
+
+/* ---------- The beer mat, cut into pieces ---------- */
+/* Cardboard stays light, also on a dark page */
+:root { --mat: #f0e3c9; --mat-edge: #9c7640; --mat-line: #b8935a; --mat-text: #3f280f; }
+.mat { flex: none; width: 7.5rem; margin: 0; }
+.mat svg { display: block; width: 100%; height: auto; overflow: visible; }
+.mat .piece { fill: var(--mat); stroke: var(--mat-edge); stroke-width: 0.75; }
+.mat .line { fill: none; stroke: var(--mat-line); stroke-width: 1.5; }
+.mat .mine .piece { fill: var(--feature-fill); }
+.mat .blank { fill: none; stroke: var(--mat-edge); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.mat text { fill: var(--mat-text); font: 700 9px var(--font-ui); text-anchor: middle; dominant-baseline: central; }
+/* The same as a ring around the sign of a row */
+.row-icon.ring { position: relative; width: 2.25rem; height: 2.25rem; margin-inline: -0.1875rem; border-radius: 50%; background: none; }
+.row-icon.ring .ring-line { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring-line circle { fill: none; stroke: var(--off); stroke-width: 3; }
+.ring-line circle.mine { stroke: var(--mark-2); }
+
+/* ---------- The list of a group ---------- */
+.month > p { margin: 0; color: var(--muted); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.search-row { display: flex; align-items: center; gap: var(--space-1); margin-top: var(--space-4); }
+.search { position: relative; flex: 1; min-width: 0; }
+.search svg { position: absolute; top: 50%; left: 0.875rem; width: 1.125rem; height: 1.125rem; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+.search input { width: 100%; padding-left: 2.625rem; }
+.filtered { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--space-3); margin: var(--space-2) 0 0; color: var(--muted); }
+.receipt-mark { display: inline-grid; place-items: center; margin-left: 0.375rem; vertical-align: -0.1875rem; color: var(--muted); }
+.receipt-mark svg { width: 1rem; height: 1rem; }
+
+/* ---------- Entering an expense ---------- */
+.expense-form { gap: var(--space-5); }
+/* The amount is the first thing and the largest */
+.amount-row { display: flex; align-items: stretch; gap: var(--space-2); }
+.amount-row input { flex: 1; min-width: 0; min-height: 3.75rem; font-size: 1.875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.amount-row select { flex: none; width: auto; min-width: 5.75rem; }
+.with-sign { position: relative; display: block; }
+.with-sign svg { position: absolute; top: 50%; left: 0.875rem; width: 1.25rem; height: 1.25rem; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+.with-sign select { width: 100%; padding-left: 2.75rem; font-weight: 400; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: var(--space-3); }
+.conversion, .rhythm, .parts { display: grid; gap: var(--space-3); min-width: 0; margin: 0; }
+.conversion legend, .parts legend { font-weight: 600; }
+.converted { font-weight: 600; }
+.parts > ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.parts > ul > li + li { border-top: 1px solid var(--hair); }
+.part { display: flex; align-items: center; gap: var(--space-3); min-height: 3.25rem; }
+.part input[type="checkbox"] { flex: none; margin: 0; }
+.part .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.part .name.mine { font-weight: 600; }
+.part .share { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.part .with-unit { flex: none; width: 8.25rem; }
+.with-unit { position: relative; display: block; }
+.with-unit input { width: 100%; padding-right: 3.25rem; text-align: end; font-variant-numeric: tabular-nums; }
+.with-unit .unit { position: absolute; top: 50%; right: 0.875rem; color: var(--muted); font-size: var(--text-sm); transform: translateY(-50%); pointer-events: none; }
+.split-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.split-head .chips { min-width: 0; }
+.split-head .mat { width: 6.5rem; }
+.parts .link-button { justify-self: start; margin-left: calc(-1 * var(--space-2)); }
+.left { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); font-weight: 600; }
+
+/* ---------- One entry, and what happened to it ---------- */
+.written { white-space: pre-wrap; }
+.history { margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.history > li { padding: var(--space-3) 0; }
+.history > li + li { border-top: 1px solid var(--hair); }
+.history p { margin: 0; overflow-wrap: anywhere; }
+.history .who { color: var(--muted); font-size: var(--text-sm); }
+.history .particulars { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
+.history .button { margin-top: var(--space-2); }
+
+/* ---------- Paying someone back ---------- */
+/* Banking apps read the code dark on white, whatever the colours around it */
+.girocode { display: grid; justify-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.girocode svg { display: block; width: min(15rem, 100%); height: auto; border-radius: var(--radius-s); background: #fff; }
+.girocode figcaption { color: var(--muted); font-size: var(--text-sm); text-align: center; }
+.to-copy { display: grid; gap: var(--space-2); margin-bottom: var(--space-4); }
+.to-copy dl { margin: 0; }
+.to-copy dl > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--space-3); padding: var(--space-2) 0; }
+.to-copy dl > div + div { border-top: 1px solid var(--hair); }
+.to-copy dt { grid-column: 1; color: var(--muted); font-size: var(--text-sm); }
+.to-copy dd { grid-column: 1; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.to-copy .button { grid-column: 2; grid-row: 1 / span 2; }
+
+/* ---------- Receipt photos ---------- */
+.receipts { display: grid; gap: var(--space-2); }
+.receipts .button-row { margin-top: 0; }
+/* Thumbnails: tap to see large; a receipt is usually portrait */
+.receipt-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(5rem, 6.5rem)); gap: var(--space-3);
+  margin: 0; padding: 0; list-style: none;
+}
+.receipt-grid li { display: grid; justify-items: start; gap: var(--space-1); }
+.receipt-thumb {
+  display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; overflow: hidden; cursor: zoom-in;
+  border: 1px solid var(--hair); border-radius: var(--radius-m); background: var(--wash-1);
+}
+.receipt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.receipt-grid .link-button { min-height: var(--tap); padding: 0; font-size: var(--text-sm); }
+/* Large view: as much of the screen as the photo needs */
+.dialog.receipt-viewer { width: min(48rem, calc(100vw - 2rem)); }
+.dialog.receipt-viewer[open] { display: grid; gap: var(--space-3); }
+.receipt-viewer img { max-width: 100%; max-height: 75vh; margin: 0 auto; display: block; border-radius: var(--radius-m); }
+
+/* On a wide window a button as long as the form would be a bar */
+@media (min-width: 37.5rem) {
+  .expense-form > .button.wide { justify-self: start; }
+  .expense-form > .button.wide, .expense-form .button-row.wide .primary { min-width: 12rem; }
+}

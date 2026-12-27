@@ -1,10 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useFeedback } from '../../components/feedback-context';
+import { useFormat } from '../../hooks/useFormat';
 import { useGroupMutation } from '../../hooks/useGroupData';
 import { ME_KEY } from '../../hooks/useMe';
 import { useT } from '../../i18n';
 import { errorText } from '../../lib/api';
+import { GROUP_CURRENCIES } from '../../lib/split';
 import type { Group } from '../../lib/types';
 
 type Change = Partial<Pick<Group, 'name' | 'timezone' | 'currency' | 'simplify'>>;
@@ -94,11 +96,10 @@ export function Timezone({ group, onDone }: FormProps) {
   );
 }
 
-const CURRENCIES = ['EUR', 'CHF', 'USD', 'GBP', 'CZK', 'HUF', 'PLN', 'SEK', 'NOK', 'DKK'];
-
 export function Currency({ group, onDone }: FormProps) {
   const t = useT();
   const g = t.group;
+  const f = useFormat();
   const [currency, setCurrency] = useState(group.currency);
   const { save, change } = useChangeGroup(useSavedAndDone(onDone));
   const submit = (event: FormEvent) => {
@@ -110,7 +111,7 @@ export function Currency({ group, onDone }: FormProps) {
       <label className="field">
         <span>{g.currency}</span>
         <select value={currency} disabled={group.currency_locked} onChange={(e) => setCurrency(e.target.value)}>
-          {CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
+          {GROUP_CURRENCIES.map((code) => <option key={code} value={code}>{code} · {f.currency(code)}</option>)}
         </select>
         {group.currency_locked && <span className="hint">{g.currencyLocked}</span>}
       </label>

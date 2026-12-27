@@ -54,6 +54,7 @@ class PersonBalanceRead(BaseModel):
     currency: str
     # Above 0: this person owes me
     cents: int
+    group_ids: list[int]
 
 
 class OverviewRead(BaseModel):

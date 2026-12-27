@@ -1,4 +1,5 @@
 /** Formatting for display; depends on the interface language. */
+import { decimalsOf } from './split';
 
 export type Language = 'de' | 'en';
 
@@ -20,6 +21,14 @@ export interface Format {
   short(iso: string): string;
   /** A day in words, for screen readers: "Dienstag, 8. Dezember", "Tuesday 8 December" */
   long(iso: string): string;
+  /** "2026-12" or a day of it: "Dezember 2026", "December 2026" */
+  month(iso: string): string;
+  /** An amount without a direction: "€ 1.234,50", "¥1,235". Which way it goes is said in words beside it. */
+  money(cents: number, currency: string): string;
+  /** A plain number with as many decimals as it has: "1,0843" */
+  number(value: number): string;
+  /** The name of a currency: "Schweizer Franken" */
+  currency(code: string): string;
 }
 
 const utcDay = (iso: string) => {
@@ -43,6 +52,20 @@ export function createFormat(lang: Language): Format {
   const weekdays = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
   const longDays = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   const shortMonths = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const months = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const numbers = new Intl.NumberFormat(locale, { maximumSignificantDigits: 10 });
+  const currencyNames = new Intl.DisplayNames(locale, { type: 'currency' });
+  const amounts = new Map<string, Intl.NumberFormat>();
+  const amountFormat = (currency: string) => {
+    let format = amounts.get(currency);
+    if (!format) {
+      // The decimals of our own list: the server counts with it, and browsers differ for some currencies
+      const digits = decimalsOf(currency);
+      format = new Intl.NumberFormat(locale, { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits });
+      amounts.set(currency, format);
+    }
+    return format;
+  };
   // "Di." → "Di": the band of the leaf is narrow
   const weekday = (iso: string) => weekdays.format(utcDay(iso)).replace(/\.$/, '');
   return {
@@ -55,6 +78,10 @@ export function createFormat(lang: Language): Format {
       return `${weekday(iso)} ${shortMonths.format(day)}`;
     },
     long: (iso) => longDays.format(utcDay(iso)),
+    month: (iso) => months.format(utcDay(`${iso.slice(0, 7)}-01`)),
+    money: (cents, currency) => amountFormat(currency).format(Math.abs(cents) / 10 ** decimalsOf(currency)),
+    number: (value) => numbers.format(value),
+    currency: (code) => currencyNames.of(code) ?? code,
     moment: (utc) => moments.format(new Date(/[zZ]|[+-]\d\d:\d\d$/.test(utc) ? utc : `${utc}Z`)),
   };
 }

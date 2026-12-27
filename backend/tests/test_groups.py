@@ -66,7 +66,7 @@ class GroupTests(GroupSetupMixin, unittest.TestCase):
         entries = self.sam.get(f"{self.base}/audit").json()["items"]
         self.assertEqual(
             {(entry["entity"], entry["action"]) for entry in entries},
-            {("invite", "create"), ("group", "update"), ("member", "update")},
+            {("invite", "create"), ("member", "create"), ("group", "update"), ("member", "update")},
         )
 
     def test_csrf_header_required(self):

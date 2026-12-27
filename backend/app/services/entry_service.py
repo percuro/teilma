@@ -324,6 +324,8 @@ def _headline(entry: Entry) -> dict:
         "kind": entry.kind,
         "title": entry.title,
         "total_cents": entry.total_cents,
+        # The amounts of a change are in it, and it only stands there itself if it changed as well
+        "currency": entry.currency,
         **({"from": entry.payers[0].user_id, "to": entry.shares[0].user_id} if entry.kind == KIND_PAYMENT else {}),
     }
 
