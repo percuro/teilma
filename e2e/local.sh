@@ -71,6 +71,11 @@ trap cleanup EXIT
 
 start_instance() {
   local part="$1" base="http://localhost:${port[$1]}"
+  # Something else would answer for the instance, or keep it from starting
+  if (exec 3<> "/dev/tcp/127.0.0.1/${port[$part]}") 2> /dev/null; then
+    echo "Port ${port[$part]} is taken by another program" >&2
+    return 1
+  fi
   mkdir -m 777 "$work/mail-$part" "$work/push-$part"
   "$engine" run -d --name "$name-$part" --network host -e PUBLIC_URL="$base" \
     -e SECRETS_KEY="$key" -e EXCHANGE_RATES=off \
@@ -117,7 +122,7 @@ run_tests() {
   [ $# -gt 0 ] || mapfile -t -O "${#options[@]}" options < <(files_of "${part##*-}")
   export E2E_SETUP_TOKEN E2E_BASE_URL="http://localhost:${port[$part]}" E2E_OIDC=1
   export E2E_MAIL_DIR="$work/mail-$part" E2E_PUSH_DIR="$work/push-$part" E2E_STATE=".auth/$part.json"
-  start_instance "$part"
+  start_instance "$part" || return 1
   E2E_SETUP_TOKEN="$(setup_token "$part")" || return 1
   if [[ "$part" = chromium-* ]]; then
     node_modules/.bin/playwright test --project=chromium "${options[@]}"

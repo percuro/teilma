@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Avatar } from '../components/Avatar';
-import { DownloadIcon, GlobeIcon, HomeIcon, PlusIcon, ReceiptIcon, ScaleIcon, TrashIcon } from '../components/Icons';
+import { DownloadIcon, GlobeIcon, HomeIcon, LogoutIcon, PlusIcon, ReceiptIcon, ScaleIcon, TrashIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { SettingGroup, SettingRow } from '../components/SettingRow';
 import { Sheet } from '../components/Sheet';
@@ -10,7 +10,7 @@ import { useOpenSheet } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
 import type { Group, Member } from '../lib/types';
-import { DeleteGroup, Downloads } from './group/Data';
+import { DeleteGroup, Downloads, LeaveGroup } from './group/Data';
 import { AddPerson, LinkCreator, MemberDetails, RenameMember } from './group/Members';
 import { Currency, GroupName, Simplify, Timezone } from './group/Settings';
 
@@ -96,6 +96,7 @@ function Data({ isAdmin, show }: { isAdmin: boolean } & Show) {
   return (
     <SettingGroup title={g.data}>
       <SettingRow icon={<DownloadIcon />} title={g.exportJson} value={g.dataShort} onOpen={() => show('data')} />
+      <SettingRow icon={<LogoutIcon />} title={g.leaveTitle} danger onOpen={() => show('leave')} />
       {isAdmin && <SettingRow icon={<TrashIcon />} title={g.deleteTitle} danger onOpen={() => show('delete')} />}
     </SettingGroup>
   );
@@ -138,6 +139,9 @@ function OpenSheet({ name, group, isAdmin, show }: OpenSheetProps) {
   }
   if (kind === 'data') {
     return sheet(g.data, g.dataTitle, <Downloads group={group} />, { text: g.dataHint });
+  }
+  if (kind === 'leave') {
+    return sheet(g.leaveTitle, g.leaveQuestion(group.name), <LeaveGroup group={group} />, { text: g.leaveIntro });
   }
   if (!isAdmin) return null;
   switch (kind) {

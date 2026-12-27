@@ -4,7 +4,7 @@ import {
   anonymousPage,
   closeSheet,
   confirmDialog,
-  createHousehold,
+  createGroup,
   fillAccount,
   joinByInvite,
   MAIL_DIR,
@@ -17,7 +17,7 @@ import {
 } from './helpers';
 
 test('change the password, see the devices, log in with the new password', async ({ browser, request }) => {
-  const { group } = await createHousehold(request);
+  const { group } = await createGroup(request);
   const { context, page, username } = await joinByInvite(browser, request, group.id, 'Kim');
   await page.goto('/profile');
   const devices = await openSetting(page, 'Geräte Nur dieses Gerät');
@@ -38,7 +38,7 @@ test('change the password, see the devices, log in with the new password', async
   await fresh.page.getByLabel('Benutzername').fill(username);
   await fresh.page.getByLabel('Passwort').fill('another-password-789');
   await fresh.page.getByRole('button', { name: 'Anmelden', exact: true }).click();
-  await expect(fresh.page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+  await expect(fresh.page.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeVisible();
 
   // The own security log shows the change and the logins
   await fresh.page.goto('/profile');
@@ -50,7 +50,7 @@ test('change the password, see the devices, log in with the new password', async
 });
 
 test('delete the own account: the member stays anonymously', async ({ browser, page, request }) => {
-  const { group } = await createHousehold(request);
+  const { group } = await createGroup(request);
   const other = await joinByInvite(browser, request, group.id, 'Sam');
   await other.page.goto('/profile');
   const zone = await openSetting(other.page, 'Zugang löschen');
@@ -60,13 +60,13 @@ test('delete the own account: the member stays anonymously', async ({ browser, p
   await expect(other.page.getByRole('button', { name: 'Anmelden', exact: true })).toBeVisible();
   await other.context.close();
 
-  await page.goto(`/g/${group.id}/household`);
+  await page.goto(`/g/${group.id}/settings`);
   await expect(page.getByText('Zugang gelöscht')).toBeVisible();
   await expect(page.getByText('Sam', { exact: true })).toHaveCount(0);
 });
 
 test('admin: invitation link, password reset link, deactivate', async ({ browser, page, request }) => {
-  const { group } = await createHousehold(request);
+  const { group } = await createGroup(request);
   const other = await joinByInvite(browser, request, group.id, 'Alex');
   await other.context.close();
 
@@ -88,7 +88,7 @@ test('admin: invitation link, password reset link, deactivate', async ({ browser
   await expect(invited.page.getByRole('heading', { name: 'Zugang anlegen' })).toBeVisible();
   await fillAccount(invited.page, 'Robin', uniqueUsername());
   await invited.page.getByRole('button', { name: 'Zugang anlegen' }).click();
-  await expect(invited.page.getByRole('heading', { name: 'Willkommen' })).toBeVisible();
+  await expect(invited.page.getByText(/Du bist noch in keiner Gruppe/)).toBeVisible();
   await invited.context.close();
 
   // Password reset for Alex
@@ -101,7 +101,7 @@ test('admin: invitation link, password reset link, deactivate', async ({ browser
   await reset.page.getByLabel('Neues Passwort (mind. 12 Zeichen)').fill('reset-password-321');
   await reset.page.getByLabel('Passwort wiederholen').fill('reset-password-321');
   await reset.page.getByRole('button', { name: 'Passwort setzen' }).click();
-  await expect(reset.page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+  await expect(reset.page.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeVisible();
 
   // Deactivating logs Alex out everywhere
   await person.getByRole('button', { name: /^Deaktivieren/ }).click();
@@ -121,15 +121,15 @@ test('admin: invitation link, password reset link, deactivate', async ({ browser
   await expect(log.getByText('Link zum Zurücksetzen erstellt')).toBeVisible();
 });
 
-test('delete a household after typing its name', async ({ page, request }) => {
-  const { group } = await createHousehold(request);
-  await page.goto(`/g/${group.id}/household`);
-  const zone = await openSetting(page, 'Haushalt löschen');
-  const submit = zone.getByRole('button', { name: 'Haushalt endgültig löschen' });
+test('delete a group after typing its name', async ({ page, request }) => {
+  const { group } = await createGroup(request);
+  await page.goto(`/g/${group.id}/settings`);
+  const zone = await openSetting(page, 'Gruppe löschen');
+  const submit = zone.getByRole('button', { name: 'Gruppe endgültig löschen' });
   await expect(submit).toBeDisabled();
   await zone.getByLabel(/Zur Bestätigung den Namen eingeben/).fill(group.name);
   await submit.click();
-  await expect(page.getByText('Haushalt gelöscht')).toBeVisible();
+  await expect(page.getByText('Gruppe gelöscht')).toBeVisible();
   expect((await request.get(`/api/v1/groups/${group.id}`)).status()).toBe(404);
 });
 
@@ -157,6 +157,6 @@ test('open registration with terms, operator links on the login page', async ({ 
     await page.goto(mail.link!);
     await page.getByRole('button', { name: 'Zugang anlegen' }).click();
   }
-  await expect(page.getByRole('heading', { name: 'Willkommen' })).toBeVisible();
+  await expect(page.getByText(/Du bist noch in keiner Gruppe/)).toBeVisible();
   await context.close();
 });

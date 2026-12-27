@@ -23,22 +23,40 @@ export function Downloads({ group }: { group: Group }) {
   );
 }
 
-export function DeleteGroup({ group }: { group: Group }) {
-  const g = useT().group;
+/** What ends the group for this person. Not useGroupMutation: refetching the group would flash "not found". */
+function useGoodbye<T>(group: Group, message: string, mutationFn: (value: T) => Promise<void>) {
   const { toast } = useFeedback();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [name, setName] = useState('');
-  // Not useGroupMutation: refetching the deleted group would flash "not found"
-  const remove = useMutation({
-    mutationFn: () => apiFetch<void>(`/v1/groups/${group.id}`, { method: 'DELETE', body: JSON.stringify({ name }) }),
+  return useMutation({
+    mutationFn,
     onSuccess: async () => {
-      toast(g.deleted);
+      toast(message);
       navigate('/', { replace: true });
       queryClient.removeQueries({ queryKey: ['group', group.id] });
       await queryClient.invalidateQueries({ queryKey: ME_KEY });
     },
   });
+}
+
+/** For whoever is signed in; only with nothing open, and never the last admin. */
+export function LeaveGroup({ group }: { group: Group }) {
+  const g = useT().group;
+  const leave = useGoodbye<void>(group, g.leaveDone, () => apiFetch<void>(`/v1/groups/${group.id}/leave`, { method: 'POST' }));
+  return (
+    <div className="form">
+      {leave.isError && <p className="error m-0" role="alert">{errorText(leave.error)}</p>}
+      <button type="button" className="button primary danger" disabled={leave.isPending} onClick={() => leave.mutate()}>
+        {g.leaveSubmit}
+      </button>
+    </div>
+  );
+}
+
+export function DeleteGroup({ group }: { group: Group }) {
+  const g = useT().group;
+  const [name, setName] = useState('');
+  const remove = useGoodbye<void>(group, g.deleted, () => apiFetch<void>(`/v1/groups/${group.id}`, { method: 'DELETE', body: JSON.stringify({ name }) }));
   const submit = (event: FormEvent) => {
     event.preventDefault();
     remove.mutate();

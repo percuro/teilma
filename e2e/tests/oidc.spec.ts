@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import {
-  anonymousPage, closeSheet, confirmDialog, createHousehold, groupInvite, joinByInvite, openSetting, OTHER_PASSWORD, sheet, uniqueUsername,
+  anonymousPage, closeSheet, confirmDialog, createGroup, groupInvite, joinByInvite, openSetting, OTHER_PASSWORD, sheet, uniqueUsername,
 } from './helpers';
 
 /** Set by CI (and local runs) when Dex runs next to the instance; see e2e/oidc/dex.yaml. */
@@ -31,7 +31,7 @@ async function forgetProviderAccounts(admin: APIRequestContext) {
 }
 
 async function joinWithDex(browser: Browser, request: APIRequestContext, email: string) {
-  const { group } = await createHousehold(request);
+  const { group } = await createGroup(request);
   const invite = await groupInvite(request, group.id);
   const { context, page } = await anonymousPage(browser);
   const username = uniqueUsername();
@@ -103,40 +103,41 @@ test.describe('login through OIDC (Dex)', () => {
   test('opened from another app with ?via=provider, it logs in at the provider at once', async ({ browser, request }) => {
     const joined = await joinWithDex(browser, request, 'anna@example.org');
     // Signed in already: the parameter just leaves the address
-    await joined.page.goto(`/g/${joined.group.id}/lists?via=provider`);
-    await expect(joined.page).toHaveURL(new RegExp(`/g/${joined.group.id}/lists$`));
+    await joined.page.goto(`/g/${joined.group.id}/balances?via=provider`);
+    await expect(joined.page).toHaveURL(new RegExp(`/g/${joined.group.id}/balances$`));
     await expect(joined.page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
     await joined.context.close();
 
     // A new device without a session: straight to the provider, then back to the same page; the
     // way back to vorzimma survives the trip to the provider
     const { context, page } = await anonymousPage(browser);
-    await page.goto(`/g/${joined.group.id}/lists?via=provider&from=home`);
+    await page.goto(`/g/${joined.group.id}/balances?via=provider&from=home`);
     await atDex(page);
     await dexLogin(page, 'anna@example.org');
-    await expect(page).toHaveURL(new RegExp(`/g/${joined.group.id}/lists$`));
+    await expect(page).toHaveURL(new RegExp(`/g/${joined.group.id}/balances$`));
     await expect(page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Zurück zu vorzimma' })).toHaveAttribute('href', 'https://home.example.org');
     await context.close();
   });
 
-  test('opened from vorzimma while signed in: the start leads on, and a link leads back', async ({ browser, request }) => {
+  test('opened from vorzimma while signed in: the start shows, and a link leads back', async ({ browser, request }) => {
     const { context, page, group } = await joinWithDex(browser, request, 'anna@example.org');
-    // Up to the release before, taking the marks off undid the start's redirect: the page stayed blank
+    // Signed in: the marks leave the address and the start shows
     await page.goto('/?via=provider&from=home');
-    await expect(page).toHaveURL(new RegExp(`/g/${group.id}/today$`));
-    await expect(page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+    await expect(page).toHaveURL((url) => url.pathname === '/' && url.search === '');
+    await expect(page.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeVisible();
     const back = page.getByRole('link', { name: 'Zurück zu vorzimma' });
     await expect(back).toHaveAttribute('href', 'https://home.example.org');
     // It stays while the tab stays in the app
-    await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Listen' }).click();
-    await expect(page).toHaveURL(new RegExp(`/g/${group.id}/lists$`));
+    await page.getByRole('main').getByRole('link', { name: group.name }).click();
+    await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Salden' }).click();
+    await expect(page).toHaveURL(new RegExp(`/g/${group.id}/balances$`));
     await expect(back).toBeVisible();
 
     // Opened on its own, in another tab: no way back
     const alone = await context.newPage();
     await alone.goto('/');
-    await expect(alone.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+    await expect(alone.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeVisible();
     await expect(alone.getByRole('link', { name: 'Zurück zu vorzimma' })).toHaveCount(0);
     await context.close();
   });
@@ -175,7 +176,7 @@ test.describe('login through OIDC (Dex)', () => {
     await context.close();
   });
   test('a linked account removes its password and then needs the provider', async ({ browser, request }) => {
-    const { group } = await createHousehold(request);
+    const { group } = await createGroup(request);
     const { context, page, username } = await joinByInvite(browser, request, group.id, 'Ben');
     await page.goto('/profile');
     const section = await openSetting(page, 'Anmeldung mit Dex Nicht verknüpft');

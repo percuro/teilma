@@ -3,7 +3,7 @@ import {
   MAIL_DIR,
   OTHER_PASSWORD,
   anonymousPage,
-  createHousehold,
+  createGroup,
   joinByInvite,
   nextMail,
   openSetting,
@@ -14,7 +14,7 @@ import {
 test.skip(!MAIL_DIR, 'E2E_MAIL_DIR is not set');
 
 test('confirm an e-mail address, then get a new password by mail', async ({ browser, request }) => {
-  const { group } = await createHousehold(request);
+  const { group } = await createGroup(request);
   const { context, page, username } = await joinByInvite(browser, request, group.id, 'Kim');
   const email = uniqueEmail();
   await page.goto('/profile');
@@ -46,14 +46,14 @@ test('confirm an e-mail address, then get a new password by mail', async ({ brow
   await fresh.page.getByLabel('Neues Passwort (mind. 12 Zeichen)').fill('reset-by-mail-123');
   await fresh.page.getByLabel('Passwort wiederholen').fill('reset-by-mail-123');
   await fresh.page.getByRole('button', { name: 'Passwort setzen' }).click();
-  await expect(fresh.page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+  await expect(fresh.page.getByRole('heading', { level: 1, name: 'Übersicht' })).toBeVisible();
   await fresh.context.close();
 });
 
-test('invite into a household by e-mail', async ({ browser, page, request }) => {
-  const { group } = await createHousehold(request);
+test('invite into a group by e-mail', async ({ browser, page, request }) => {
+  const { group } = await createGroup(request);
   const email = uniqueEmail();
-  await page.goto(`/g/${group.id}/household`);
+  await page.goto(`/g/${group.id}/settings`);
   const invite = await openSetting(page, /^Jemanden einladen/);
   await invite.getByLabel('Auch per E-Mail schicken an (optional)').fill(email);
   await invite.getByRole('button', { name: 'Einladungslink erstellen' }).click();
