@@ -306,7 +306,7 @@ export const de = {
     intro: (host: string) => `vorzimma (${host}) möchte in deinem Namen hier arbeiten. Wenn du zustimmst, darf es:`,
     may: {
       balance: 'sehen, wie viel du insgesamt bekommst und schuldest',
-      groups: 'deine Gruppen mit ihren Leuten und Ständen sehen und dort Ausgaben eintragen',
+      groups: 'deine Gruppen mit ihren Leuten und Ständen sehen und dort Ausgaben eintragen, auch solche, die jemand anderer bezahlt hat',
     } as Record<string, string>,
     notMore: 'Mehr nicht: keine Einträge lesen, ändern oder löschen, keine Zahlungsdaten, kein Zugang zu deinem Konto. Trennen kannst du die Verbindung jederzeit, in vorzimma oder hier im Profil unter „Schlüssel für andere Apps“.',
     confirm: 'Verbinden',

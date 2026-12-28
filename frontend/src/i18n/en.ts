@@ -300,7 +300,7 @@ export const en: Messages = {
     intro: (host) => `vorzimma (${host}) would like to work here in your name. If you agree, it may:`,
     may: {
       balance: 'see how much you get and owe in total',
-      groups: 'see your groups with their people and balances, and enter expenses there',
+      groups: 'see your groups with their people and balances, and enter expenses there, also ones someone else paid',
     },
     notMore: 'Nothing else: it cannot read, change or delete entries, and sees no payment details and nothing of your account. You can end the connection at any time, in vorzimma or here in the profile under “Keys for other apps”.',
     confirm: 'Connect',
