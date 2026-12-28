@@ -4,13 +4,12 @@ You need a Linux host with Docker and Docker Compose, a domain name pointing to 
 
 ## Install
 
-There is no published image yet: build it from a copy of this repository.
-
 ```bash
-git clone <this repository> teilma && cd teilma
-cp .env.example .env
+mkdir teilma && cd teilma
+curl -fsSLO https://raw.githubusercontent.com/percuro/teilma/main/compose.yaml
+curl -fsSL https://raw.githubusercontent.com/percuro/teilma/main/.env.example -o .env
 # set PUBLIC_URL, and SECRETS_KEY from: openssl rand -base64 32 | tr '+/' '-_'
-docker compose up -d --build
+docker compose up -d
 docker compose logs app
 ```
 
@@ -98,14 +97,28 @@ Forward everything to port 8000 and pass `Host`, `X-Forwarded-For` and `X-Forwar
 
 ```bash
 docker compose exec -T app python -m app.cli.dump_sql > backup-$(date +%F).sql   # backup first
-git pull                       # or check out the version you want
-docker compose up -d --build
+# raise the version of the image in compose.yaml, then:
+docker compose pull
+docker compose up -d
 docker compose logs --tail=50 app
 ```
 
-Database migrations run automatically when the container starts.
+Database migrations run automatically when the container starts. Up to 0.1.0 there are only pre-releases, and `compose.yaml` names one of them exactly: nothing changes until you raise it. From 0.1.0 on, the tag `:0` follows all 0.x releases. Read the [changelog](../CHANGELOG.md) before updating.
 
 Going back to an older release is only possible by restoring a backup.
+
+### Verify the image
+
+Release images are signed with [cosign](https://docs.sigstore.dev/) by the release workflow (keyless, no key to manage) and carry a build provenance attestation:
+
+```bash
+cosign verify ghcr.io/percuro/teilma:0.1.0-rc.2 \
+  --certificate-identity-regexp '^https://github.com/percuro/teilma/.github/workflows/release.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+gh attestation verify oci://ghcr.io/percuro/teilma:0.1.0-rc.2 --repo percuro/teilma
+```
+
+This needs cosign 3 or newer: the signatures are stored in the newer Sigstore bundle format, and cosign 2 answers "no signatures found".
 
 ## Backup and restore
 

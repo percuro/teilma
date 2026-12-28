@@ -4,7 +4,7 @@
 
 A small, self-hosted app for sharing costs in a group: a flat, a trip, a round of friends. It keeps who paid and whose share is what, and says who pays whom to settle up.
 
-> Status: **being built**, not released yet.
+> Status: **0.1.0-rc.2**, a pre-release. Everything on this page works and is tested; it has not been in daily use yet.
 
 - **Groups.** Each has one currency. People join by invitation link with their own account, or are members without an account whom others enter things for.
 - **Divided as it was.** Equally, by amounts, by percent or by shares; several people can have paid; with a category and photos of the receipt.
@@ -21,12 +21,14 @@ Left out on purpose: import from other services, reading receipts, single items 
 ## Run it
 
 ```bash
-cp .env.example .env      # set PUBLIC_URL and SECRETS_KEY
-docker compose up -d --build
+mkdir teilma && cd teilma
+curl -fsSLO https://raw.githubusercontent.com/percuro/teilma/main/compose.yaml
+curl -fsSL https://raw.githubusercontent.com/percuro/teilma/main/.env.example -o .env   # set PUBLIC_URL and SECRETS_KEY
+docker compose up -d
 docker compose logs app   # the setup token for the first account
 ```
 
-There is no published image yet: it is built from this repository. A TLS reverse proxy belongs in front: [docs/self-hosting.md](docs/self-hosting.md).
+A TLS reverse proxy belongs in front: [docs/self-hosting.md](docs/self-hosting.md).
 
 ## Documentation
 
@@ -40,6 +42,10 @@ There is no published image yet: it is built from this repository. A TLS reverse
 | [Design notes](docs/design.md) | Decisions and why |
 | [Development](docs/development.md) | Structure, tests |
 | [Design language](docs/design-language.md) · [Accessibility](docs/accessibility.md) | |
+
+## Sibling projects
+
+[vorzimma](https://github.com/percuro/vorzimma) (the household's overview), [kochma](https://github.com/percuro/kochma) (kitchen), [pomale](https://github.com/percuro/pomale) (habits), [machma](https://github.com/percuro/machma) (chores), [fahrma](https://github.com/percuro/fahrma) (shared cars), [rennma](https://github.com/percuro/rennma) (training) and [leistma](https://github.com/percuro/leistma) (money and pension) are by the same author: hosted the same way, under the same license, and built with the same [design language](docs/design-language.md) in a different character. Each works on its own; together they show the day in vorzimma ([how to set them up](https://github.com/percuro/vorzimma/blob/main/docs/suite.md)). teilma started from the accounts of machma.
 
 ## License
 

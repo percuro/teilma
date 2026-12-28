@@ -8,7 +8,7 @@ Include what you found, how to reproduce it, and the version (`GET /api/health` 
 
 ## Supported versions
 
-Only the latest release receives security fixes. Updating is a `docker compose up -d --build` with the new version checked out (see [docs/self-hosting.md](docs/self-hosting.md)).
+Only the latest release receives security fixes. Updating is a higher version in `compose.yaml` and a `docker compose pull && docker compose up -d` (see [docs/self-hosting.md](docs/self-hosting.md)).
 
 ## Scope notes
 
@@ -23,4 +23,4 @@ Only the latest release receives security fixes. Updating is a `docker compose u
 - A [key for another app](docs/api.md) does one thing: it reads the own balance, or enters expenses in one group.
 - teilma holds no bank login and moves no money. Outgoing connections go only to the European Central Bank (`www.ecb.europa.eu`, off with `EXCHANGE_RATES=off`), to the push services of the browsers, and to the OpenID Connect provider and the mail server, if they are set up.
 - Settings are checked strictly at startup: an unknown value for a switch such as `CSRF_PROTECTION` stops the start instead of meaning "off".
-- There are no published images yet; build the image from this repository.
+- Release images are built only after all checks pass and are signed with cosign (see [docs/self-hosting.md](docs/self-hosting.md#verify-the-image)).

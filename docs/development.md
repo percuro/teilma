@@ -115,7 +115,7 @@ Accessibility: the end-to-end tests scan pages and dialogs with axe (WCAG 2.2 AA
 
 ## All of it locally
 
-`e2e/local.sh` builds the image, starts several instances with Dex on the host network, and runs both browser projects against them: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). It uses Podman, or Docker with `ENGINE=docker`; its options are at the top of the script. Run it before opening a pull request.
+`e2e/local.sh` builds the image, starts several instances with Dex on the host network, and runs both browser projects against them: Chromium directly, WebKit inside the Playwright container (so it also works where WebKit cannot start on the host). It uses Podman, or Docker with `ENGINE=docker`; its options are at the top of the script. Run it before opening a pull request. CI (`.github/workflows/ci.yml`) runs the same script with Chromium for every pull request; WebKit runs on a maintainer's machine before a release.
 
 Without Docker, run `uvicorn app.web:application` with `FRONTEND_DIST=../frontend/dist` (after `npm run build`) and a fresh database instead. The first run creates the account through the setup page; later runs log in (`E2E_USERNAME`/`E2E_PASSWORD`, defaults in `e2e/global-setup.ts`). Every test creates its own group, so tests do not depend on each other.
 
