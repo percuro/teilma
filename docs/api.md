@@ -108,6 +108,6 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 422 | `rate_unknown` | There is no reference rate for this currency and day; enter the expense in the app |
 | 422 | `amount_too_small` | The amount is less than a cent in the group's currency |
 | 422 | `too_many_people` | More people in the group than an expense can be divided among |
-| 429 | `too_many_attempts` | Too many wrong keys from this address; wait a quarter of an hour |
+| 429 | `too_many_attempts` | Too many wrong keys from this address (valid ones go on); wait a quarter of an hour |
 
 A field that is missing or not allowed gives the status 422 with a list of the fields in `detail`.
