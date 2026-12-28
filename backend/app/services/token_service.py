@@ -1,12 +1,14 @@
 """Keys for other apps: a bearer key that reads its owner's own balance ("balance"), or enters
-expenses in one group in its owner's name ("expenses"); nothing else.
+expenses in one group in its owner's name ("expenses"); nothing else. The key of the connected
+overview (connect_service) has "groups" as well: the owner's groups with their people and
+balances, and entering expenses in them.
 
 Deny by default: a key only reaches the routes in TOKEN_ROUTES, with one of the scopes given
 there. Entries, members, payment details, account, keys and administration are never reachable
 with a key, and every route added later stays closed until it is listed here
-(tests/test_tokens.py checks every route). None of these routes takes a group from the request:
-the group of an "expenses" key is the one it was made for, and that its owner is still a member
-is checked every time.
+(tests/test_tokens.py checks every route). The group of an "expenses" key is the one it was made
+for, never one from the request; "groups" names one in the path. That the owner is a member of it
+is checked every time (load_group_context).
 """
 
 import hashlib
@@ -16,9 +18,10 @@ from datetime import timedelta
 from fastapi import Request, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
+from starlette.routing import compile_path
 
 from app.errors import AppError
-from app.models.api_token import SCOPE_BALANCE, SCOPE_EXPENSES, SCOPES, ApiToken
+from app.models.api_token import SCOPE_BALANCE, SCOPE_EXPENSES, SCOPE_GROUPS, SCOPES, ApiToken
 from app.models.user import User
 from app.services import security_log
 from app.services.access import load_group_context
@@ -32,12 +35,19 @@ TOKENS_PER_ACCOUNT = 20
 # last_used_at is written at most this often, like a session's last_seen_at
 LAST_USED_INTERVAL = timedelta(minutes=5)
 
+# Any valid key, whatever it may do
+ANY_SCOPE = "any"
 # The scopes that open a route; one of them is enough
 TOKEN_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
-    ("GET", "/v1/key"): SCOPES,
+    ("GET", "/v1/key"): (SCOPE_BALANCE, SCOPE_EXPENSES),
     ("GET", "/v1/key/balance"): (SCOPE_BALANCE,),
     ("POST", "/v1/key/expenses"): (SCOPE_EXPENSES,),
+    ("GET", "/v1/key/groups"): (SCOPE_GROUPS,),
+    ("POST", "/v1/key/groups/{group_id}/expenses"): (SCOPE_GROUPS,),
+    # A key can end itself: the overview does it when the person disconnects there
+    ("DELETE", "/v1/connect/token"): (ANY_SCOPE,),
 }
+_PATTERNS = [(method, compile_path(template)[0], scopes) for (method, template), scopes in TOKEN_ROUTES.items()]
 
 # Wrong keys per address; a key has 256 random bits, so this mainly keeps the log quiet
 token_rate_limiter = LoginRateLimiter(name="token", account_limit=20, ip_limit=20)
@@ -70,7 +80,8 @@ def token_read(token: ApiToken) -> dict:
         "label": token.label,
         "group_id": token.group_id,
         "group_name": token.group.name if token.group else None,
-        "scopes": sorted(token.scope_set, key=SCOPES.index),
+        # What an older version does not know (after going back to it) is left out
+        "scopes": [scope for scope in SCOPES if scope in token.scope_set],
         "created_at": token.created_at,
         "last_used_at": token.last_used_at,
         "expires_at": token.expires_at,
@@ -83,10 +94,12 @@ def _authorize(request: Request, token: ApiToken) -> None:
     root = request.scope.get("root_path", "")
     if root and path.startswith(root):
         path = path[len(root) :]
-    scopes = TOKEN_ROUTES.get((request.method, path))
+    scopes = next(
+        (scopes for method, pattern, scopes in _PATTERNS if method == request.method and pattern.match(path)), None
+    )
     if scopes is None:
         raise AppError(status.HTTP_403_FORBIDDEN, "token_not_allowed", "A key cannot use this endpoint")
-    if not token.scope_set.intersection(scopes):
+    if ANY_SCOPE not in scopes and not token.scope_set.intersection(scopes):
         raise AppError(
             status.HTTP_403_FORBIDDEN, "token_missing_scope", f"This key lacks '{scopes[0]}'", scope=scopes[0]
         )
@@ -131,9 +144,8 @@ def _own(db: Session, user: User, token_id: int) -> ApiToken:
     return token
 
 
-def create(db: Session, user: User, label: str, group_id: int | None, scope: str, expires_in_days: int | None) -> dict:
-    if group_id is not None:
-        load_group_context(db, user, group_id)  # 404 unless they are a member
+def check_new(db: Session, user: User) -> None:
+    """Refuses a key beyond the limit."""
     active = db.scalar(
         select(func.count()).select_from(ApiToken).where(ApiToken.user_id == user.id, ApiToken.revoked_at.is_(None))
     )
@@ -144,6 +156,14 @@ def create(db: Session, user: User, label: str, group_id: int | None, scope: str
             f"At most {TOKENS_PER_ACCOUNT} keys per account",
             max=TOKENS_PER_ACCOUNT,
         )
+
+
+def create(
+    db: Session, user: User, label: str, group_id: int | None, scopes: list[str], expires_in_days: int | None
+) -> dict:
+    if group_id is not None:
+        load_group_context(db, user, group_id)  # 404 unless they are a member
+    check_new(db, user)
     raw = TOKEN_PREFIX + secrets.token_urlsafe(32)
     now = utcnow()
     token = ApiToken(
@@ -151,7 +171,7 @@ def create(db: Session, user: User, label: str, group_id: int | None, scope: str
         group_id=group_id,
         label=label.strip(),
         token_hash=hash_token(raw),
-        scopes=scope,
+        scopes=",".join(scopes),
         created_at=now,
         expires_at=now + timedelta(days=expires_in_days) if expires_in_days else None,
     )

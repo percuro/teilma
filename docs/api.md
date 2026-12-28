@@ -1,6 +1,6 @@
 # Keys for other apps
 
-Another app can work with a key instead of a login: a start page such as vorzimma shows what you owe and are owed, or a budget app enters an expense you share with others. A key does one of these two things and nothing else. It cannot log in, see entries, people or payment details, change a group or create other keys.
+Another app can work with a key instead of a login: a start page such as vorzimma shows what you owe and are owed, or a budget app enters an expense you share with others. A key does one of these two things and nothing else. It cannot log in, see entries, people or payment details, change a group or create other keys. vorzimma does not need a key copied over: it can be [connected](#connecting-vorzimma), and then also sees the groups.
 
 ## Creating a key
 
@@ -66,9 +66,29 @@ curl -X POST -H "Authorization: Bearer ak_…" -H "Content-Type: application/jso
 - Send an `Idempotency-Key` (8 to 64 characters, new for each expense): if the answer gets lost and the same request is sent again, the expense is still there only once. The second answer has the status 200 instead of 201 and the header `Idempotent-Replayed: true`.
 - The history of the group names the key's owner and the name of the key.
 
+## Connecting vorzimma
+
+From 0.1.0-rc.2. With `VORZIMMA_URL` set, vorzimma can ask for its key itself. The person starts in vorzimma, teilma opens and says in words what vorzimma may do; one tap later both are connected. The key has `balance` and, only this way, `groups`: the person's groups with the names and balances of the people in them, and entering expenses there. It is listed in the profile under the host of `VORZIMMA_URL`, revoked there or in vorzimma, and still sees no entries and no payment details.
+
+How it works, for the curious:
+
+1. vorzimma opens `/connect#state=…&code_challenge=…&scopes=balance,groups` in the browser: `state` is random (16 to 128 characters of `A–Z a–z 0–9 _ -`), `code_challenge` the base64url SHA-256 of a secret it keeps (as in PKCE, `S256`). Both are in the fragment, so no server and no log sees them. With `?via=provider` before the `#`, someone logged out goes straight to the login provider.
+2. The person agrees. The browser goes to `VORZIMMA_URL/connected#code=…&state=…`, or with `#error=declined&state=…`. The address is the configured one, never one from the request.
+3. vorzimma's server collects the key, once and within two minutes:
+
+```sh
+curl -X POST https://split.example.org/api/v1/connect/token -H "Content-Type: application/json" \
+  -d '{"code": "…", "code_verifier": "…"}'
+# 201 {"token": "ak_…", "scopes": ["balance", "groups"], "account": "Anna"}
+```
+
+A wrong secret uses the code up. Scopes this version does not know are left out, so an older teilma can be connected with a newer vorzimma. `DELETE /api/v1/connect/token` with the key itself revokes it: that is how vorzimma ends the connection from its side.
+
+`groups` is made for vorzimma, which keeps up with it: `GET /api/v1/key/groups` and `POST /api/v1/key/groups/{group_id}/expenses` (as above, and optionally `payer_id` and `people`) are not part of the stable API. For a script, create a key by hand.
+
 ## Stability
 
-`GET /health` and everything under `/api/v1/key` are stable: fields are only added, never removed or changed, and a test compares them with the first release on every change. Everything else under `/api/v1` serves the web app and may change in any release; a key cannot reach it anyway.
+`GET /health` and everything under `/api/v1/key` except `/api/v1/key/groups` are stable: fields are only added, never removed or changed, and a test compares them with the first release on every change. Everything else under `/api/v1` serves the web app and may change in any release; a key cannot reach it, except for what [connecting](#connecting-vorzimma) uses.
 
 ## Errors
 
@@ -76,9 +96,12 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 
 | Status | Code | Meaning |
 |---|---|---|
+| 400 | `connect_code_invalid` | Wrong, used or expired code, or the wrong secret for it: start again |
 | 401 | `token_invalid` | Unknown, revoked or expired key, or the account is deactivated |
 | 403 | `token_not_allowed` | A key cannot use this address |
 | 403 | `token_missing_scope` | The key is for something else (`params.scope`) |
+| 404 | `connect_off` | `VORZIMMA_URL` is not set |
+| 422 | `connect_nothing_known` | None of the scopes asked for exists here |
 | 404 | `group_not_found` | The person is not (any more) in the group of the key |
 | 422 | `idempotency_key_reused` | The Idempotency-Key was already used for something else |
 | 422 | `date_out_of_range` | `date` is later than tomorrow or before 2000 |

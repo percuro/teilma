@@ -18,6 +18,7 @@ from app.db.database import Base, configure_sqlite, get_db
 from app.main import app
 from app.repositories.auth_repository import AuthRepository
 from app.services.auth_service import AuthService
+from app.services.connect_service import grants
 from app.services.invitation_service import invitation_rate_limiter, reset_account_limiter, reset_ip_limiter
 from app.services.login_rate_limiter import login_rate_limiter
 from app.services.mail import account_mail_limiter
@@ -92,6 +93,7 @@ class ApiTestEnvironment:
             setup_rate_limiter,
         ):
             limiter.reset()
+        grants.reset()
 
         def _db():
             db = self.SessionLocal()

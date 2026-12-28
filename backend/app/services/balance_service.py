@@ -102,6 +102,36 @@ def my_groups(db: Session, user: User) -> list[Group]:
     return list(db.scalars(query))
 
 
+def groups_with_people(db: Session, user: User) -> list[dict]:
+    """The groups of ``user`` with everyone who is in them now and their balances."""
+    groups = my_groups(db, user)
+    balances = balances_of(db, [group.id for group in groups])
+    members: dict[int, list[tuple[int, str]]] = defaultdict(list)
+    rows = db.execute(
+        select(Membership.group_id, User.id, User.display_name)
+        .join(User, User.id == Membership.user_id)
+        .where(Membership.group_id.in_(list(balances)), Membership.active.is_(True))
+        .order_by(User.display_name, User.id)
+    )
+    for group_id, person, name in rows:
+        members[group_id].append((person, name))
+    return [
+        {
+            "group": group,
+            "people": [
+                {
+                    "user_id": person,
+                    "display_name": name,
+                    "me": person == user.id,
+                    "balance_cents": balances[group.id].get(person, 0),
+                }
+                for person, name in members[group.id]
+            ],
+        }
+        for group in groups
+    ]
+
+
 def overview(db: Session, user: User) -> dict:
     """What is open for ``user`` over all groups. Different currencies are never added up."""
     groups = my_groups(db, user)

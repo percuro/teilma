@@ -158,7 +158,7 @@ def list_tokens(user: User = Depends(require_user), db: Session = Depends(get_db
 @router.post("/tokens", response_model=TokenCreated, status_code=status.HTTP_201_CREATED)
 def create_token(data: TokenCreate, user: User = Depends(require_user), db: Session = Depends(get_db)):
     """A new key for another app; ``token`` is in this answer only."""
-    return token_service.create(db, user, data.label, data.group_id, data.scopes[0], data.expires_in_days)
+    return token_service.create(db, user, data.label, data.group_id, list(data.scopes), data.expires_in_days)
 
 
 @router.delete("/tokens/{token_id}", status_code=status.HTTP_204_NO_CONTENT)

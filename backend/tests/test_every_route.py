@@ -22,6 +22,8 @@ OPEN = {
     ("POST", "/v1/invites/inspect"),
     ("POST", "/v1/invites/accept"),
     ("POST", "/v1/invites/oidc"),
+    # The overview's server, with a one-time code (tests/test_connect.py)
+    ("POST", "/v1/connect/token"),
 }
 ROUTES = [(method.upper(), path) for path, methods in app.openapi()["paths"].items() for method in methods]
 
@@ -48,7 +50,8 @@ class EveryRouteTest(unittest.TestCase):
         # The test client raises what would be an error of the server
         alex = self.env.client()
         for method, path in ROUTES:
-            if "{" in path:
+            # Those are for a key only (tests/test_connect.py)
+            if "{" in path and not path.startswith("/v1/key/"):
                 for number in (0, -1, 10**20):
                     with self.subTest(f"{method} {path} {number}"):
                         self.assertIn(_call(alex, method, path, number).status_code, (404, 409, 422))

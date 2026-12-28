@@ -1,4 +1,5 @@
-"""What other apps reach with a key (token_service.TOKEN_ROUTES). Stable: see app/api/contract.py."""
+"""What other apps reach with a key (token_service.TOKEN_ROUTES). Stable: see app/api/contract.py;
+the routes under /groups are for the connected overview only and may change with it."""
 
 from datetime import date
 
@@ -11,9 +12,16 @@ from app.db.database import get_db
 from app.errors import AppError
 from app.models.api_token import ApiToken
 from app.schemas.entries import MAX_PEOPLE, ExpenseWrite
-from app.schemas.keys import KeyBalanceRead, KeyExpenseRead, KeyExpenseWrite, KeyRead
+from app.schemas.keys import (
+    KeyBalanceRead,
+    KeyExpenseRead,
+    KeyExpenseWrite,
+    KeyGroupExpenseWrite,
+    KeyGroupsRead,
+    KeyRead,
+)
 from app.services import balance_service, entry_service, notification_service
-from app.services.access import load_group_context
+from app.services.access import GroupContext, load_group_context
 from app.services.idempotency import idempotency_key
 
 router = APIRouter()
@@ -41,6 +49,46 @@ def show_balance(token: ApiToken = Depends(require_key), db: Session = Depends(g
     return {"totals": balance_service.overview(db, token.user)["totals"]}
 
 
+def _enter(
+    ctx: GroupContext,
+    data: KeyExpenseWrite,
+    payer: int,
+    people: list[int],
+    key: str | None,
+    source: str,
+    response: Response,
+    background: BackgroundTasks,
+    clock: Clock,
+) -> dict:
+    today: date = clock.group_today(ctx.group)
+    if len(people) > MAX_PEOPLE:
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "too_many_people", "Too many people to divide among", max=MAX_PEOPLE
+        )
+    expense = ExpenseWrite(
+        **data.model_dump(include=set(KeyExpenseWrite.model_fields)),
+        payers=[{"user_id": payer, "amount_cents": data.amount_cents}],
+        shares=[{"user_id": person} for person in people],
+    )
+    entry, replayed = entry_service.create_expense(ctx, expense, today, key, source=source)
+    if replayed:
+        response.status_code = status.HTTP_200_OK
+        response.headers["Idempotent-Replayed"] = "true"
+    else:
+        items = notification_service.entry_items(
+            ctx.db, ctx.group, entry, notification_service.CREATED, ctx.user, clock.now()
+        )
+        notification_service.deliver_later(background, ctx.db, items)
+    return {
+        "id": entry.id,
+        "path": f"/g/{ctx.group.id}/entries/{entry.id}",
+        "group_name": ctx.group.name,
+        "currency": ctx.group.currency,
+        "total_cents": entry.total_cents,
+        "my_share_cents": sum(row.total_cents for row in entry.shares if row.user_id == ctx.user.id),
+    }
+
+
 @router.post("/expenses", response_model=KeyExpenseRead, status_code=status.HTTP_201_CREATED)
 def create_expense(
     data: KeyExpenseWrite,
@@ -54,31 +102,43 @@ def create_expense(
     """Enter an expense the owner paid, divided equally. Send an Idempotency-Key: the same request
     sent again then does not enter it twice."""
     ctx = load_group_context(db, token.user, token.group_id)
-    today: date = clock.group_today(ctx.group)
     people = sorted(ctx.member_ids(active_only=True))
-    if len(people) > MAX_PEOPLE:
-        raise AppError(
-            status.HTTP_422_UNPROCESSABLE_CONTENT, "too_many_people", "Too many people to divide among", max=MAX_PEOPLE
-        )
-    expense = ExpenseWrite(
-        **data.model_dump(),
-        payers=[{"user_id": ctx.user.id, "amount_cents": data.amount_cents}],
-        shares=[{"user_id": person} for person in people],
-    )
-    entry, replayed = entry_service.create_expense(ctx, expense, today, key, source=token.label)
-    if replayed:
-        response.status_code = status.HTTP_200_OK
-        response.headers["Idempotent-Replayed"] = "true"
-    else:
-        items = notification_service.entry_items(
-            db, ctx.group, entry, notification_service.CREATED, ctx.user, clock.now()
-        )
-        notification_service.deliver_later(background, db, items)
-    return {
-        "id": entry.id,
-        "path": f"/g/{ctx.group.id}/entries/{entry.id}",
-        "group_name": ctx.group.name,
-        "currency": ctx.group.currency,
-        "total_cents": entry.total_cents,
-        "my_share_cents": sum(row.total_cents for row in entry.shares if row.user_id == ctx.user.id),
-    }
+    return _enter(ctx, data, ctx.user.id, people, key, token.label, response, background, clock)
+
+
+@router.get("/groups", response_model=KeyGroupsRead)
+def show_groups(
+    token: ApiToken = Depends(require_key), db: Session = Depends(get_db), clock: Clock = Depends(get_clock)
+):
+    """For the connected overview: the owner's groups with their people and balances; no entries."""
+    groups = [
+        {
+            "id": item["group"].id,
+            "name": item["group"].name,
+            "currency": item["group"].currency,
+            "today": clock.group_today(item["group"]),
+            "people": item["people"],
+        }
+        for item in balance_service.groups_with_people(db, token.user)
+    ]
+    return {"groups": groups, "people": balance_service.overview(db, token.user)["people"]}
+
+
+@router.post("/groups/{group_id}/expenses", response_model=KeyExpenseRead, status_code=status.HTTP_201_CREATED)
+def create_group_expense(
+    group_id: int,
+    data: KeyGroupExpenseWrite,
+    response: Response,
+    background: BackgroundTasks,
+    token: ApiToken = Depends(require_key),
+    db: Session = Depends(get_db),
+    clock: Clock = Depends(get_clock),
+    key: str | None = Depends(idempotency_key),
+):
+    """For the connected overview: an expense in one of the owner's groups, divided equally among
+    the people named."""
+    ctx = load_group_context(db, token.user, group_id)
+    # Someone who is not in the group: 422 from entry_service, as in the app itself
+    payer = data.payer_id if data.payer_id is not None else ctx.user.id
+    people = sorted(data.people if data.people is not None else ctx.member_ids(active_only=True))
+    return _enter(ctx, data, payer, people, key, token.label, response, background, clock)

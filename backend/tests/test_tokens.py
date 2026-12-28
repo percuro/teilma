@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.models.api_token import ApiToken
 from app.services.auth_service import utcnow
-from app.services.token_service import TOKEN_ROUTES, token_rate_limiter
+from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES, token_rate_limiter
 from tests.support import PASSWORD, GroupSetupMixin, code
 
 EXPENSE = {"title": "Groceries", "date": "2026-11-24", "amount_cents": 1001, "currency": "EUR"}
@@ -179,7 +179,10 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
         self.assertIn("token.revoked", own)
 
     def test_a_session_is_not_a_key(self):
-        for method, path in sorted(TOKEN_ROUTES):
+        for method, template in sorted(TOKEN_ROUTES):
+            if TOKEN_ROUTES[method, template] == (ANY_SCOPE,):
+                continue
+            path = template.replace("{group_id}", str(self.gid))
             response = self.alex.request(method, path, json=EXPENSE if method == "POST" else None)
             self.assertEqual((response.status_code, code(response)), (403, "key_only"), path)
 
@@ -202,6 +205,8 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
         for fields in (
             {"scopes": []},
             {"scopes": ["admin"]},
+            # Only by connecting the overview
+            {"scopes": ["groups"]},
             {"scopes": ["balance", "expenses"]},
             {"scopes": ["expenses"]},
             {"group_id": self.gid},

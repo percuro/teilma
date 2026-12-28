@@ -11,6 +11,7 @@ from app.api.routers.admin import router as admin_router
 from app.api.routers.auth import router as auth_router
 from app.api.routers.balances import overview_router
 from app.api.routers.balances import router as balances_router
+from app.api.routers.connect import router as connect_router
 from app.api.routers.entries import router as entries_router
 from app.api.routers.groups import router as groups_router
 from app.api.routers.health import router as health_router
@@ -28,7 +29,7 @@ from app.errors import error_body, number_out_of_range
 from app.middleware.body_limit import limit_body
 from app.middleware.csrf import enforce_csrf
 from app.services.auth_service import SESSION_COOKIE_NAME
-from app.services.token_service import TOKEN_ROUTES
+from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES
 
 # API docs only on request (API_DOCS=true); not public in production
 _docs = api_docs_enabled()
@@ -62,6 +63,8 @@ app.include_router(setup_router, prefix="/v1/setup", tags=["setup"])
 app.include_router(auth_router, prefix="/v1/auth", tags=["auth"])
 app.include_router(oidc_router, prefix="/v1/auth/oidc", tags=["auth"])
 app.include_router(invitations_router, prefix="/v1/invites", tags=["invitations"])
+# Not under `protected`: the overview's server collects its key without a session
+app.include_router(connect_router, prefix="/v1/connect", tags=["connect"])
 protected = [Depends(require_user)]
 app.include_router(account_router, prefix="/v1/account", tags=["account"], dependencies=protected)
 app.include_router(payout_router, prefix="/v1/account", tags=["account"], dependencies=protected)
@@ -97,8 +100,12 @@ def build_openapi() -> dict:
             if scopes is None:
                 continue
             # Several scopes: each of them is enough
-            operation["security"] = [{"apiKey": [scope]} for scope in scopes]
-            note = "Key for other apps: scope " + " or ".join(f"`{scope}`" for scope in scopes) + "."
+            if ANY_SCOPE in scopes:
+                operation["security"] = [{"apiKey": []}]
+                note = "Key for other apps: any."
+            else:
+                operation["security"] = [{"apiKey": [scope]} for scope in scopes]
+                note = "Key for other apps: scope " + " or ".join(f"`{scope}`" for scope in scopes) + "."
             operation["description"] = f"{operation.get('description', '').strip()}\n\n{note}".strip()
     app.openapi_schema = schema
     return schema

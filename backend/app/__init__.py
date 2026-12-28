@@ -1,3 +1,3 @@
 """Backend: shared expenses, who owes whom, and settling up."""
 
-__version__ = "0.1.0-rc.1"
+__version__ = "0.1.0-rc.2"

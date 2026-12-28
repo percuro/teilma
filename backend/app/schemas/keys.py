@@ -1,9 +1,9 @@
 import datetime as dt
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
-from app.schemas.balances import CurrencyTotalRead
-from app.schemas.entries import Amount, Category, Currency, Note, Title
+from app.schemas.balances import CurrencyTotalRead, PersonBalanceRead
+from app.schemas.entries import MAX_PEOPLE, Amount, Category, Currency, Note, Title
 
 
 class KeyRead(BaseModel):
@@ -44,3 +44,41 @@ class KeyExpenseRead(BaseModel):
     currency: str
     total_cents: int
     my_share_cents: int
+
+
+class KeyGroupExpenseWrite(KeyExpenseWrite):
+    """Divided equally; left out: paid by the key's owner, among everyone in the group."""
+
+    payer_id: int | None = None
+    people: list[int] | None = Field(default=None, min_length=1, max_length=MAX_PEOPLE)
+
+    @field_validator("people")
+    @classmethod
+    def everyone_once(cls, people: list[int] | None) -> list[int] | None:
+        if people is not None and len(set(people)) != len(people):
+            raise ValueError("everyone at most once")
+        return people
+
+
+class KeyGroupPersonRead(BaseModel):
+    user_id: int
+    display_name: str
+    me: bool
+    # Above 0 gets money, below 0 owes, in the group's currency
+    balance_cents: int
+
+
+class KeyGroupRead(BaseModel):
+    id: int
+    name: str
+    currency: str
+    # In the group's time zone: the date of a new expense
+    today: dt.date
+    # Everyone who is in the group now
+    people: list[KeyGroupPersonRead]
+
+
+class KeyGroupsRead(BaseModel):
+    groups: list[KeyGroupRead]
+    # What is open between the owner and each other person, over all groups
+    people: list[PersonBalanceRead]

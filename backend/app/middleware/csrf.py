@@ -9,6 +9,7 @@ from app.services.auth_service import SESSION_COOKIE_NAME
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 CSRF_HEADER = "X-App-CSRF"
+CODE_EXCHANGE = "/v1/connect/token"
 
 
 def _is_key_request(request: Request) -> bool:
@@ -21,6 +22,16 @@ def _is_key_request(request: Request) -> bool:
     )
 
 
+def _is_code_exchange(request: Request) -> bool:
+    """The overview's server collects its key (connect_service). It has no session a foreign site
+    could misuse; the one-time code and the secret in the body are what counts."""
+    path = request.scope["path"]
+    root = request.scope.get("root_path", "")
+    if root and path.startswith(root):
+        path = path[len(root) :]
+    return request.method == "POST" and path == CODE_EXCHANGE and SESSION_COOKIE_NAME not in request.cookies
+
+
 def _rejected() -> JSONResponse:
     return JSONResponse(status_code=403, content=error_body("csrf_rejected", "Request origin not allowed"))
 
@@ -29,7 +40,7 @@ async def enforce_csrf(request: Request, call_next):
     """Changes need the custom header (not sendable cross-site without CORS) and a trusted origin."""
     if not csrf_enabled() or request.method not in UNSAFE_METHODS:
         return await call_next(request)
-    if _is_key_request(request):
+    if _is_key_request(request) or _is_code_exchange(request):
         return await call_next(request)
 
     if request.headers.get(CSRF_HEADER) != "1":

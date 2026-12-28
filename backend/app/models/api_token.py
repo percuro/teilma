@@ -11,7 +11,10 @@ from app.models.user import User
 SCOPE_BALANCE = "balance"
 # Entering expenses in one group in the owner's name; reads nothing but that group's name
 SCOPE_EXPENSES = "expenses"
-SCOPES = (SCOPE_BALANCE, SCOPE_EXPENSES)
+# The owner's groups with their people and balances, and entering expenses in each of them. Not
+# offered for keys made by hand: only the overview gets it, by connecting (connect_service)
+SCOPE_GROUPS = "groups"
+SCOPES = (SCOPE_BALANCE, SCOPE_EXPENSES, SCOPE_GROUPS)
 
 
 class ApiToken(Base):
@@ -22,7 +25,7 @@ class ApiToken(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     # The one group an "expenses" key reaches; leaving the group makes the key useless.
-    # NULL for a "balance" key
+    # NULL for every other key
     group_id: Mapped[int | None] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=True, index=True)
     label: Mapped[str] = mapped_column(String(80), nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)

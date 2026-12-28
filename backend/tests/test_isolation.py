@@ -56,6 +56,8 @@ ROUTES = {
     ("GET", "/v1/groups/{group_id}/receipts/{receipt_id}"): (404, None),
     ("DELETE", "/v1/groups/{group_id}/receipts/{receipt_id}"): (404, None),
     ("GET", "/v1/groups/{group_id}/payout/{user_id}"): (404, None),
+    # For a key only, whoever asks; another group with a key: tests/test_connect.py
+    ("POST", "/v1/key/groups/{group_id}/expenses"): (403, EXPENSE),
     ("DELETE", "/v1/account/sessions/{session_id}"): (404, None),
     ("DELETE", "/v1/account/tokens/{token_id}"): (404, None),
     # Admin routes act on other accounts by design: a normal account gets 403
