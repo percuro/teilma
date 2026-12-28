@@ -6,7 +6,7 @@ import { Options } from '../../components/Options';
 import { queryState } from '../../components/queryState';
 import { API_KEYS_KEY, useApiKeys } from '../../hooks/useApiKeys';
 import { useFormat } from '../../hooks/useFormat';
-import { useSession } from '../../hooks/useSession';
+import { useGroupChoice } from '../../hooks/useGroupChoice';
 import { useT } from '../../i18n';
 import { apiFetch, errorText } from '../../lib/api';
 import type { ApiKey, ApiKeyCreated } from '../../lib/types';
@@ -79,9 +79,8 @@ function NewKey({ onCreated, onCancel }: { onCreated: (key: ApiKeyCreated) => vo
   const t = useT();
   const k = t.apiKeys;
   const queryClient = useQueryClient();
-  const { groups } = useSession();
   const [label, setLabel] = useState('');
-  const [groupId, setGroupId] = useState(groups[0]?.id ?? 0);
+  const [groupId, setGroupId] = useGroupChoice();
   const [purpose, setPurpose] = useState<'balance' | 'expenses'>('balance');
   const [expiry, setExpiry] = useState('');
   const create = useMutation({
