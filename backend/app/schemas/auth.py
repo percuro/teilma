@@ -55,6 +55,8 @@ class GroupBrief(BaseModel):
     id: int
     name: str
     role: str
+    # How many are in it, the person included
+    members: int
 
 
 class MeRead(BaseModel):

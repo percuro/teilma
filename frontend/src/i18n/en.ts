@@ -678,6 +678,7 @@ export const en: Messages = {
     member_not_found: () => 'Member not found.',
     last_admin: () => 'The group needs at least one admin.',
     invite_invalid: () => 'The invitation is invalid or has expired.',
+    invite_used: () => 'Somebody already came in with this link.',
     timezone_invalid: () => 'Unknown time zone.',
     push_disabled: () => 'Notifications are switched off on this instance.',
     push_service_unknown: () => "This browser's notification service is not allowed on this instance.",

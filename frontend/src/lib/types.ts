@@ -2,6 +2,8 @@ export interface GroupBrief {
   id: number;
   name: string;
   role: 'admin' | 'member';
+  /** How many are in it, the person included */
+  members: number;
 }
 
 export interface Me {

@@ -166,7 +166,7 @@ def exchange(db: Session, request: Request, code: str, verifier: str) -> dict:
     return {"token": created["token"], "scopes": created["scopes"], "account": user.display_name}
 
 
-def invite(db: Session, request: Request, key: ApiToken) -> dict:
+def invite(db: Session, request: Request, key: ApiToken, instead_of: str | None = None) -> dict:
     """A one-time link into the group the key's owner chose, or to an account here. Whether they may
     still invite is asked anew each time: who is no longer an admin cannot let anybody in through an
     old key either."""
@@ -179,10 +179,11 @@ def invite(db: Session, request: Request, key: ApiToken) -> dict:
     counted = f"key-{key.id}"
     invitation_limiter.check(counted, "-")
     if group is not None:
-        created = group_service.create_invite(group, valid_for=INVITATION_FOR)
+        created = group_service.create_invite(group, valid_for=INVITATION_FOR, instead_of=instead_of)
         token, expires_at = created["token"], created["expires_at"]
     else:
-        token, expires_at = InvitationService(db).create_for_connection(key.user, key.label, INVITATION_FOR)
+        invitations = InvitationService(db)
+        token, expires_at = invitations.create_for_connection(key.user, key.label, INVITATION_FOR, instead_of)
     security_log.count_failure(db, invitation_limiter, counted, request, ip_key="-", target=key.user)
     security_log.record(db, "token.invited", actor=key.user, target=key.user, label=key.label)
     return {"token": token, "expires_at": expires_at}

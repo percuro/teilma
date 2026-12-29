@@ -11,7 +11,7 @@ export function rememberGroup(id: number): void {
   try {
     localStorage.setItem(KEY, String(id));
   } catch {
-    // private mode: the first group then
+    // private mode: the group with the most people then
   }
 }
 
@@ -23,15 +23,16 @@ export function forgetGroup(): void {
   }
 }
 
-/** The last one if the person is still in it, otherwise their first. */
-export function lastGroup<G extends { id: number }>(groups: readonly G[]): G | undefined {
+/** The last one if the person is still in it, otherwise the one with the most people: a group without anybody else
+ *  is seldom meant. */
+export function lastGroup<G extends { id: number; members: number }>(groups: readonly G[]): G | undefined {
   let last: string | null = null;
   try {
     last = localStorage.getItem(KEY);
   } catch {
     // as if there was none
   }
-  return groups.find((group) => String(group.id) === last) ?? groups[0];
+  return groups.find((group) => String(group.id) === last) ?? groups.reduce<G | undefined>((most, group) => (most && most.members >= group.members ? most : group), undefined);
 }
 
 /** What is the same in every group; who paid and how it is divided starts anew. */

@@ -98,6 +98,8 @@ curl -X POST https://split.example.org/api/v1/connect/invitations -H "Authorizat
 # 201 {"token": "…", "expires_at": "2026-12-29T10:30:00"}
 ```
 
+   If they need another one (the half hour is over, or they broke off), send the earlier link along: `{"instead_of": "<token>"}`. That one stops working, so nobody ever holds two. If somebody already came in with it, there is no other one: the answer is 409 `invite_used`, and they come to `/connect` without a link and log in.
+
 3. It opens `/connect` for them as above, with `&invite=<token>` and, if it likes, `&name=…&username=…` as suggestions. teilma shows one page: which group, what vorzimma may do, and one button that makes the account (with the login provider or a password), joins and connects. Somebody with an account joins with that one.
 
 The link does not take the place of a member without an account: for that, an admin of the group makes a personal link there. At most 20 links a day for each key. It stops working as soon as the owner of the key is no admin of the group (or, without a group, of the instance) any more, or the key is revoked. When the group is deleted, the key goes on for an account without a group, if its owner is an admin of the instance. What it made stands in the security log.

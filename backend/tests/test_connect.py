@@ -277,8 +277,9 @@ class ConnectTest(GroupSetupMixin, unittest.TestCase):
     def inviting(self, **fields) -> dict:
         return self.connected(**{"scopes": ["balance", "invite"], "group_id": self.gid, **fields})
 
-    def invite(self, token: str):
-        return self.call(token, "POST", "/v1/connect/invitations")
+    def invite(self, token: str, instead_of: str | None = None):
+        body = {} if instead_of is None else {"json": {"instead_of": instead_of}}
+        return self.call(token, "POST", "/v1/connect/invitations", **body)
 
     def test_it_lets_somebody_into_the_group_that_was_chosen(self):
         key = self.inviting()
@@ -376,6 +377,30 @@ class ConnectTest(GroupSetupMixin, unittest.TestCase):
         for group_id in (self.gid, None):
             body = {"label": "Mine", "group_id": group_id, "scopes": ["invite"]}
             self.assertEqual(self.alex.post("/v1/account/tokens", json=body).status_code, 422)
+
+    def test_a_second_link_takes_the_place_of_the_first(self):
+        key = self.inviting()["token"]
+        first = self.invite(key).json()["token"]
+        made = self.invite(key, instead_of=first)
+        self.assertEqual(made.status_code, 201, made.text)
+        body = {"username": "mia", "display_name": "Mia", "password": PASSWORD}
+        for token, expected in ((first, 404), (made.json()["token"], 200)):
+            joined = self.env.client(None).post("/v1/invites/accept", json={"token": token, **body})
+            self.assertEqual(joined.status_code, expected, joined.text)
+        # Whoever is in does not get another one to pass on
+        response = self.invite(key, instead_of=made.json()["token"])
+        self.assertEqual((response.status_code, code(response)), (409, "invite_used"))
+        # The same for an account without a group
+        key = self.inviting(group_id=None)["token"]
+        first = self.invite(key).json()["token"]
+        second = self.invite(key, instead_of=first).json()["token"]
+        for token, expected in ((first, 404), (second, 200)):
+            joined = self.env.client(None).post("/v1/invites/accept", json={**body, "token": token, "username": "ben"})
+            self.assertEqual(joined.status_code, expected, joined.text)
+        self.assertEqual(self.invite(key, instead_of=second).status_code, 409)
+        # One that is long gone is no obstacle
+        self.assertEqual(self.invite(key, instead_of="x" * 43).status_code, 201)
+        self.assertEqual(self.invite(key, instead_of="no token").status_code, 422)
 
     def test_only_so_many_invitations_a_day(self):
         token = self.inviting()["token"]

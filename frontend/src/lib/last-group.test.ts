@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { carriedTo, carryTo, dropCarried, forgetGroup, lastGroup, rememberGroup } from './last-group';
 
-const groups = [{ id: 3 }, { id: 7 }];
+const alone = { id: 1, members: 1 };
+const three = { id: 3, members: 4 };
+const seven = { id: 7, members: 4 };
+const groups = [alone, three, seven];
 
 describe('the group something was entered in last', () => {
   beforeEach(() => {
@@ -13,25 +16,25 @@ describe('the group something was entered in last', () => {
     });
   });
 
-  it('is the first one until something is entered', () => {
-    expect(lastGroup(groups)).toEqual({ id: 3 });
+  it('is the one with the most people until something is entered, the first of several', () => {
+    expect(lastGroup(groups)).toEqual(three);
     rememberGroup(7);
-    expect(lastGroup(groups)).toEqual({ id: 7 });
+    expect(lastGroup(groups)).toEqual(seven);
     forgetGroup();
-    expect(lastGroup(groups)).toEqual({ id: 3 });
+    expect(lastGroup(groups)).toEqual(three);
     expect(lastGroup([])).toBeUndefined();
   });
 
   it('is none the person has left', () => {
     rememberGroup(9);
-    expect(lastGroup(groups)).toEqual({ id: 3 });
+    expect(lastGroup(groups)).toEqual(three);
   });
 
   it('does without a store', () => {
     vi.stubGlobal('localStorage', { getItem: () => { throw new Error(); }, setItem: () => { throw new Error(); }, removeItem: () => { throw new Error(); } });
     rememberGroup(7);
     forgetGroup();
-    expect(lastGroup(groups)).toEqual({ id: 3 });
+    expect(lastGroup(groups)).toEqual(three);
   });
 
   it('hands over what was typed to one group only, until it is dropped', () => {

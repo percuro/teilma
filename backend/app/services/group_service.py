@@ -3,8 +3,8 @@ import secrets
 from datetime import date, timedelta
 
 from fastapi import status
-from sqlalchemy import delete, select, update
-from sqlalchemy.orm import Session
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.orm import Session, aliased
 
 from app.config import get_default_timezone_name, get_invite_expiry_days, get_public_url, is_valid_timezone
 from app.errors import AppError
@@ -29,14 +29,22 @@ from app.services.secret_box import seal, unseal
 
 
 def groups_of(db: Session, user: User) -> list[dict]:
+    everyone = aliased(Membership)
+    members = (
+        select(func.count())
+        .select_from(everyone)
+        .where(everyone.group_id == Membership.group_id, everyone.active.is_(True))
+        .correlate(Membership)
+        .scalar_subquery()
+    )
     rows = (
-        db.query(Membership, Group)
+        db.query(Membership, Group, members)
         .join(Group, Group.id == Membership.group_id)
         .filter(Membership.user_id == user.id, Membership.active.is_(True))
         .order_by(Group.name)
         .all()
     )
-    return [{"id": group.id, "name": group.name, "role": membership.role} for membership, group in rows]
+    return [{"id": group.id, "name": group.name, "role": mine.role, "members": count} for mine, group, count in rows]
 
 
 def create_group(db: Session, user: User, name: str, currency: str) -> Group:
@@ -268,17 +276,30 @@ def placeholder_of(ctx: GroupContext, user_id: int) -> User:
     return membership.user
 
 
+def _withdraw_invite(ctx: GroupContext, token: str) -> None:
+    """Before another link takes its place. Who came in with it already does not get a second one to pass on."""
+    earlier = (Invite.token_hash == AuthService.hash_token(token), Invite.group_id == ctx.group.id)
+    if ctx.db.execute(delete(Invite).where(*earlier, Invite.used_at.is_(None))).rowcount:
+        return
+    if ctx.db.scalar(select(Invite.id).where(*earlier)) is not None:
+        raise AppError(status.HTTP_409_CONFLICT, "invite_used", "Somebody already came in with this link")
+
+
 def create_invite(
     ctx: GroupContext,
     placeholder_user_id: int | None = None,
     email: str | None = None,
     valid_for: timedelta | None = None,
+    instead_of: str | None = None,
 ) -> dict:
     """One-time link into the group: PUBLIC_URL/invite#<token> (the token never reaches server logs).
 
-    With placeholder_user_id it is a personal link: whoever uses it becomes that member.
+    With placeholder_user_id it is a personal link: whoever uses it becomes that member. With
+    instead_of (the token of an earlier link) that one stops working.
     """
     ctx.require_admin()
+    if instead_of is not None:
+        _withdraw_invite(ctx, instead_of)
     if placeholder_user_id is not None:
         placeholder_of(ctx, placeholder_user_id)
         # Only the newest personal link of a person works

@@ -5,7 +5,7 @@
 - **One invitation for all apps:** an admin who connects vorzimma can let it invite others here, into a group they choose while connecting, or only to an account. Whoever gets an invitation in vorzimma then comes to a single page here: it says which group it is and what vorzimma may do, makes the account and connects, in one go. Before, that was a link of its own, an account and connecting, one after the other. See [docs/api.md](docs/api.md#inviting-somebody-from-there).
 - **An invitation with an account that is there:** opened with the login provider, a link into a group no longer says that this login already belongs to an account; it joins with that account.
 - After logging in with the provider, the page that was asked for opens, not always the overview.
-- **An expense in two steps:** the amount and what it was for. Who paid and how it is divided is one sentence with your own part in it, and opens when it is different this time; day, category, note and photos are behind *More*. The amount can be added up (*4.20 + 1.30*), and what you typed goes along when you change the group.
+- **An expense in two steps:** the amount and what it was for. Who paid and how it is divided is one sentence with your own part in it, and opens when it is different this time; day, category, note and photos are behind *More*. The amount can be added up (*4.20 + 1.30*), and what you typed goes along when you change the group. The form starts in the group you entered something in last, at first in the one with the most people.
 - **How a group usually divides:** set once, for example 60 and 40 percent, every new expense starts with it, also one entered in vorzimma or with a key. When somebody comes or leaves, it is equally again until an admin says what holds now.
 - **One link for the whole group,** for seven days and fifty people, to be withdrawn at any time. Whoever is already in the group by name only chooses that name and takes over what was entered for them. The link for one person is still there.
 - **From Splitwise:** an empty group can take over the CSV file of a group there. Before anything is saved you see who is who, the balances and what cannot be taken over.
@@ -15,6 +15,7 @@
 - A long press on the app's icon opens the form for a new expense (Android and desktop).
 - **What stays until 2.0** is written down in [docs/api.md](docs/api.md#stability): what a key can do, how the household's overview connects, the settings, the export, the data.
 - Two migrations (`0002`, `0003`) run at the start; they only add. An older version does not start on the new data: to go back, use the copy from before the update.
+- Fixed: an admin who was removed from a group and came back with a link was an admin again. Now they are an ordinary member, and an admin decides about the rest.
 
 ## 0.1.0-rc.2 (2026-12-28)
 

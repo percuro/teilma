@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 from app.config import get_invite_expiry_days, get_public_url
 from app.errors import AppError
 from app.models.audit import AuditEntry
-from app.models.group import GROUP_LINK_USES, Group, GroupLink, Invite, Membership
+from app.models.group import GROUP_LINK_USES, ROLE_MEMBER, Group, GroupLink, Invite, Membership
 from app.models.invitation import (
     PURPOSE_PASSWORD_RESET,
     PURPOSE_REGISTRATION,
@@ -142,8 +142,13 @@ class InvitationService:
             self._send(mail_texts.signup_invite(email, locale, admin.display_name, link(token), invitation.expires_at))
         return self._created(invitation, token, email_sent=bool(email))
 
-    def create_for_connection(self, admin: User, note: str, valid_for: timedelta) -> tuple[str, datetime]:
-        """A link the overview's server fetches for somebody on their way here (connect_service.invite)."""
+    def create_for_connection(
+        self, admin: User, note: str, valid_for: timedelta, instead_of: str | None = None
+    ) -> tuple[str, datetime]:
+        """A link the overview's server fetches for somebody on their way here (connect_service.invite).
+        With instead_of (the token of an earlier one) that one stops working."""
+        if instead_of is not None:
+            self._withdraw(instead_of)
         now = utcnow()
         invitation = Invitation(
             purpose=PURPOSE_SIGNUP,
@@ -193,6 +198,14 @@ class InvitationService:
                 mail_texts.password_reset(target.email, locale, target.username, link(token), invitation.expires_at)
             )
         return self._created(invitation, token, email_sent=send_email)
+
+    def _withdraw(self, token: str) -> None:
+        """Before another link takes its place. Who came in with it already does not get a second one to pass on."""
+        earlier = (Invitation.token_hash == AuthService.hash_token(token), Invitation.purpose == PURPOSE_SIGNUP)
+        if self.db.execute(delete(Invitation).where(*earlier, Invitation.used_at.is_(None))).rowcount:
+            return
+        if self.db.scalar(select(Invitation.id).where(*earlier)) is not None:
+            raise AppError(status.HTTP_409_CONFLICT, "invite_used", "Somebody already came in with this link")
 
     def _create(self, invitation: Invitation, now: datetime) -> str:
         self.db.execute(
@@ -519,7 +532,9 @@ class InvitationService:
         if membership is None:
             self.db.add(Membership(group_id=group_id, user_id=user.id))
         else:
+            # Back as an ordinary member, whatever they were before they left
             membership.active = True
+            membership.role = ROLE_MEMBER
         record_join(self.db, group_id, user)
         if isinstance(link, Invite):
             self.db.execute(update(Invite).where(Invite.id == link.id).values(used_by_user_id=user.id))

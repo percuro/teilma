@@ -685,6 +685,7 @@ export const de = {
     member_not_found: () => 'Mitglied nicht gefunden.',
     last_admin: () => 'Die Gruppe braucht mindestens eine verwaltende Person.',
     invite_invalid: () => 'Die Einladung ist ungültig oder abgelaufen.',
+    invite_used: () => 'Über diesen Link ist schon jemand hereingekommen.',
     timezone_invalid: () => 'Unbekannte Zeitzone.',
     push_disabled: () => 'Mitteilungen sind auf dieser Instanz ausgeschaltet.',
     push_service_unknown: () => 'Der Mitteilungsdienst dieses Browsers ist auf dieser Instanz nicht zugelassen.',

@@ -13,7 +13,7 @@ class GroupTests(GroupSetupMixin, unittest.TestCase):
     def test_me_lists_groups(self):
         me = self.sam.get("/v1/auth/me").json()
         self.assertEqual(me["display_name"], "Sam")
-        self.assertEqual(me["groups"], [{"id": self.gid, "name": "Test group", "role": "member"}])
+        self.assertEqual(me["groups"], [{"id": self.gid, "name": "Test group", "role": "member", "members": 2}])
 
     def test_invite_is_single_use(self):
         invite = self.alex.post(f"{self.base}/invites").json()
@@ -38,16 +38,25 @@ class GroupTests(GroupSetupMixin, unittest.TestCase):
         self.assertEqual(eve.get(self.base).status_code, 404)
         self.assertEqual(eve.get(f"{self.base}/audit").status_code, 404)
 
+    def test_who_was_removed_comes_back_as_an_ordinary_member(self):
+        self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"role": "admin"})
+        self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": False})
+        url = self.alex.post(f"{self.base}/invites").json()["url"]
+        self.assertEqual(accept(self.sam, url).status_code, 200)
+        self.assertEqual([g["role"] for g in self.sam.get("/v1/auth/me").json()["groups"]], ["member"])
+
     def test_last_admin_cannot_be_demoted(self):
         response = self.alex.patch(f"{self.base}/members/{self.alex_id}", json={"role": "member"})
         self.assertEqual(response.status_code, 409)
         self.assertEqual(response.json()["detail"]["code"], "last_admin")
 
     def test_member_who_left_no_longer_sees_the_group(self):
+        [active] = [g["members"] for g in self.alex.get("/v1/auth/me").json()["groups"]]
         left = self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": False})
         self.assertEqual(left.status_code, 200, left.text)
         self.assertEqual(self.sam.get(self.base).status_code, 404)
         self.assertEqual(self.sam.get("/v1/auth/me").json()["groups"], [])
+        self.assertEqual([g["members"] for g in self.alex.get("/v1/auth/me").json()["groups"]], [active - 1])
         self.alex.patch(f"{self.base}/members/{self.sam_id}", json={"active": True})
         self.assertEqual(self.sam.get(self.base).status_code, 200)
 
