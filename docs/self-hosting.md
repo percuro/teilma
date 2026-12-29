@@ -112,10 +112,10 @@ Going back to an older release is only possible by restoring a backup.
 Release images are signed with [cosign](https://docs.sigstore.dev/) by the release workflow (keyless, no key to manage) and carry a build provenance attestation:
 
 ```bash
-cosign verify ghcr.io/percuro/teilma:0.1.0-rc.2 \
+cosign verify ghcr.io/percuro/teilma:1.0.0-rc.1 \
   --certificate-identity-regexp '^https://github.com/percuro/teilma/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/percuro/teilma:0.1.0-rc.2 --repo percuro/teilma
+gh attestation verify oci://ghcr.io/percuro/teilma:1.0.0-rc.1 --repo percuro/teilma
 ```
 
 This needs cosign 3 or newer: the signatures are stored in the newer Sigstore bundle format, and cosign 2 answers "no signatures found".

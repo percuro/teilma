@@ -4,7 +4,7 @@
 
 A small, self-hosted app for sharing costs in a group: a flat, a trip, a round of friends. It keeps who paid and whose share is what, and says who pays whom to settle up.
 
-> Status: **0.1.0-rc.2**, a pre-release. Everything on this page works and is tested; it has not been in daily use yet.
+> Status: **1.0.0-rc.1**, the last trial before 1.0.0, in the author's household. Everything on this page works and is tested. What other apps build on, the settings, the export and the data volume stay compatible until 2.0; see [Stability](docs/api.md#stability).
 
 - **Groups.** Each has one currency. People join by invitation link with their own account, or are members without an account whom others enter things for.
 - **Divided as it was.** Equally, by amounts, by percent or by shares; several people can have paid; with a category and photos of the receipt.
