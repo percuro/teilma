@@ -1,42 +1,14 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useFeedback } from '../../components/feedback-context';
 import { useFormat } from '../../hooks/useFormat';
-import { useGroupMutation } from '../../hooks/useGroupData';
-import { ME_KEY } from '../../hooks/useMe';
 import { useT } from '../../i18n';
 import { errorText } from '../../lib/api';
 import { GROUP_CURRENCIES } from '../../lib/split';
 import type { Group } from '../../lib/types';
-
-type Change = Partial<Pick<Group, 'name' | 'timezone' | 'currency' | 'simplify'>>;
-
-/** The profile carries the names of the groups and "today": it is loaded again as well. */
-function useChangeGroup(onSaved?: () => void) {
-  const queryClient = useQueryClient();
-  const save = useGroupMutation<Change>('PATCH', () => '', (change) => change);
-  const change = (body: Change) =>
-    save.mutate(body, {
-      onSuccess: () => {
-        void queryClient.invalidateQueries({ queryKey: ME_KEY });
-        onSaved?.();
-      },
-    });
-  return { save, change };
-}
+import { useChangeGroup, useSavedAndDone } from './useChangeGroup';
 
 interface FormProps {
   group: Group;
   onDone: () => void;
-}
-
-function useSavedAndDone(onDone: () => void) {
-  const t = useT();
-  const { toast } = useFeedback();
-  return () => {
-    toast(t.common.saved);
-    onDone();
-  };
 }
 
 export function GroupName({ group, onDone }: FormProps) {

@@ -24,7 +24,7 @@ test('a person without an account: part of an expense, later they take their pla
   expect(await axeViolations(child.page, 'take over')).toEqual([]);
   await fillAccount(child.page, 'Emma', uniqueUsername());
   await child.page.getByRole('button', { name: 'Zugang anlegen und Platz übernehmen' }).click();
-  await expect(child.page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+  await expect(child.page.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
 
   // What was entered with her is hers now
   const meId = ((await (await child.context.request.get('/api/v1/auth/me')).json()) as { id: number }).id;

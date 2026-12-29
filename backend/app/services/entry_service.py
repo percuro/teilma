@@ -282,7 +282,7 @@ def _set_people(
         raise RuntimeError("payers and shares do not add up to the total")
 
 
-def _fill_payment(ctx: GroupContext, entry: Entry, body: PaymentWrite) -> None:
+def fill_payment(ctx: GroupContext, entry: Entry, body: PaymentWrite) -> None:
     # Someone who left can still settle what is open
     unknown = {body.from_user_id, body.to_user_id} - ctx.member_ids()
     if unknown:
@@ -366,7 +366,7 @@ def create_payment(ctx: GroupContext, body: PaymentWrite, today: date, key: str 
         return get(ctx, earlier), True
     check_date(body.date, today)
     entry = Entry(payers=[], shares=[])
-    _fill_payment(ctx, entry, body)
+    fill_payment(ctx, entry, body)
     return add(ctx, entry, key)
 
 
@@ -387,7 +387,7 @@ def update(
     if isinstance(body, ExpenseUpdate):
         fill_expense(ctx, entry, body, body.date)
     else:
-        _fill_payment(ctx, entry, body)
+        fill_payment(ctx, entry, body)
     changes = _changes(before, snapshot(entry))
     if not changes["after"]:
         ctx.db.commit()  # e.g. only how the split was entered

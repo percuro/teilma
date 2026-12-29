@@ -1,7 +1,7 @@
 import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
 import {
-  addExpense, addPerson, anonymousPage, axeViolations, closeSheet, confirmDialog, createGroup, joinByInvite, MAIL_DIR, openSetting,
-  sheet, type Group,
+  addExpense, addPerson, anonymousPage, axeViolations, closeSheet, confirmDialog, createGroup, joinByInvite, MAIL_DIR, openDivision,
+  openMore, openSetting, sheet, unfold, type Group,
 } from './helpers';
 
 // design.spec.ts scans every page of a group as it loads; this covers what appears after a
@@ -28,7 +28,7 @@ async function groupWithSheets(browser: Browser, request: APIRequestContext) {
   const { members } = (await (await request.get(`/api/v1/groups/${group.id}`)).json()) as Group;
   const sheets = [
     ...members.map((m) => `member-${m.user_id}`), `member-${child}-link`, `member-${child}-name`, 'invite', 'person', 'name', 'timezone',
-    'currency', 'simplify', 'data', 'leave', 'delete',
+    'usual', 'currency', 'simplify', 'data', 'leave', 'delete',
   ];
   const mika = members.find((m) => m.display_name === 'Mika')!.user_id;
   return { child, mika, page: `/g/${group.id}/settings`, paths: sheets.map((name) => `/g/${group.id}/settings?open=${name}`) };
@@ -94,8 +94,19 @@ for (const scheme of ['light', 'dark'] as const) {
       await openedSheet(page, path);
       // With the link made as well
       if (path.endsWith('open=invite') || path.endsWith(`open=member-${child}-link`)) {
+        if (path.endsWith('open=invite')) {
+          await sheet(page).getByRole('button', { name: 'Link für die Gruppe erstellen' }).click();
+          await expect(sheet(page).getByText(/^Gilt bis /)).toBeVisible();
+          await unfold(sheet(page), 'Link für eine Person');
+        }
         await sheet(page).getByRole('button', { name: 'Einladungslink erstellen' }).click();
-        await expect(sheet(page).locator('input[readonly]')).toBeVisible();
+        await expect(sheet(page).getByLabel(/^(Einladungslink|Link zum Übernehmen)$/)).toBeVisible();
+      }
+      if (path.endsWith('open=usual')) {
+        found.push(...(await axeViolations(page, `${path}, equal`)));
+        await sheet(page).getByRole('button', { name: 'Prozent' }).click();
+        await sheet(page).getByLabel('Prozent für Mika').fill('40');
+        await expect(sheet(page).getByText('Noch 60 % offen')).toBeVisible();
       }
       found.push(...(await axeViolations(page, path)));
     }
@@ -131,6 +142,9 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto(`${g}/new`);
     await heading(page);
     await page.getByLabel('Betrag', { exact: true }).fill('60');
+    await scan('a new expense');
+    await openMore(page);
+    await openDivision(page);
     const split = page.getByRole('group', { name: 'Wie wird geteilt?' });
     for (const method of ['Gleich', 'Beträge', 'Prozent', 'Anteile']) {
       await split.getByRole('button', { name: method, exact: true }).click();
@@ -172,6 +186,10 @@ for (const scheme of ['light', 'dark'] as const) {
       await scan(`settling ${row.source}`);
       await closeSheet(page);
     }
+    await page.getByRole('button', { name: 'Wie kommt das zustande?' }).click();
+    await expect(sheet(page).getByRole('link', { name: /Einkauf/ })).toBeVisible();
+    await scan('where the balance comes from');
+    await closeSheet(page);
 
     const gone = await addExpense(request, group.id, me, [me, jonas], { title: 'Parkschein', amount_cents: 600 });
     await page.goto(`${g}/entries/${gone.id}`);
@@ -266,7 +284,7 @@ test('after a change of page the focus is at the content and the page is announc
   // Not on the first load: the browser announces the page itself
   await expect(page.locator('#page-announcer')).toHaveText('');
 
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Salden' }).click();
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Salden' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Salden' })).toBeVisible();
   await expect(page.locator('main#content')).toBeFocused();
   await expect(page.locator('#page-announcer')).toHaveText('Salden');

@@ -1,3 +1,4 @@
+import json
 import secrets
 from datetime import date, timedelta
 
@@ -10,19 +11,21 @@ from app.errors import AppError
 from app.models.api_token import ApiToken
 from app.models.audit import AuditEntry
 from app.models.entry import Entry, EntryPayer, EntryShare
-from app.models.group import ROLE_ADMIN, Group, Invite, Membership
+from app.models.group import GROUP_LINK_USES, ROLE_ADMIN, Group, GroupLink, Invite, Membership
 from app.models.idempotency import IdempotencyKey
 from app.models.receipt import Receipt
 from app.models.recurring import RecurringExpense
 from app.models.user import User
-from app.schemas.group import GroupUpdate
+from app.schemas.group import DefaultSplit, GroupUpdate
 from app.services import receipt_store
 from app.services.access import GroupContext
 from app.services.audit_service import record
 from app.services.auth_service import AuthService, utcnow
 from app.services.balance_service import balance_of
 from app.services.limits import check_new_group, check_new_member
+from app.services.money import PERCENT_TOTAL
 from app.services.placeholders import delete_orphans, new_placeholder
+from app.services.secret_box import seal, unseal
 
 
 def groups_of(db: Session, user: User) -> list[dict]:
@@ -80,6 +83,7 @@ def group_read(ctx: GroupContext, today: date) -> dict:
         "currency": ctx.group.currency,
         "currency_locked": has_entries(ctx.db, ctx.group.id),
         "simplify": ctx.group.simplify,
+        "default_split": _default_split(ctx.group, {user.id for membership, user in rows if membership.active}),
         "my_role": ctx.membership.role,
         "members": [
             {
@@ -95,6 +99,45 @@ def group_read(ctx: GroupContext, today: date) -> dict:
             for membership, user in rows
         ],
     }
+
+
+def _default_split(group: Group, active: set[int]) -> dict | None:
+    if group.default_split is None:
+        return None
+    split = json.loads(group.default_split)
+    # Somebody came or left since: nobody said what holds for the people who are here now
+    return {**split, "applies": {share["user_id"] for share in split["shares"]} == active}
+
+
+def usual_split(group: Group, active: set[int]) -> tuple[str, dict[int, int | None]]:
+    """How an expense is divided if nobody says otherwise: the method and a value per person."""
+    split = _default_split(group, active)
+    if split is None or not split["applies"]:
+        return "equal", dict.fromkeys(sorted(active))
+    return split["method"], {share["user_id"]: share["value"] for share in split["shares"] if share["value"]}
+
+
+def _checked_split(ctx: GroupContext, split: DefaultSplit | None) -> str | None:
+    """The usual split as it is stored; None when it is the same for everybody."""
+    if split is None:
+        return None
+    values = {share.user_id: share.value for share in split.shares}
+    if len(values) != len(split.shares) or set(values) != ctx.member_ids(active_only=True):
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "split_people", "Give a value for everybody who is in the group"
+        )
+    if split.method == "percent" and sum(values.values()) != PERCENT_TOTAL:
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "split_percent_sum",
+            "The percentages do not add up to 100",
+            entered=sum(values.values()),
+        )
+    if not any(values.values()):
+        raise AppError(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "split_value_missing", "Somebody has to have a part in it"
+        )
+    return None if len(set(values.values())) == 1 else split.model_dump_json()
 
 
 def update_group(ctx: GroupContext, data: GroupUpdate) -> None:
@@ -116,6 +159,11 @@ def update_group(ctx: GroupContext, data: GroupUpdate) -> None:
         ctx.group.currency = changes["currency"] = data.currency
     if data.simplify is not None and data.simplify != ctx.group.simplify:
         ctx.group.simplify = changes["simplify"] = data.simplify
+    if "default_split" in data.model_fields_set:
+        split = _checked_split(ctx, data.default_split)
+        if split != ctx.group.default_split:
+            ctx.group.default_split = split
+            changes["default_split"] = json.loads(split) if split else None
     if changes:
         record(ctx, "group", ctx.group.id, "update", changes)
     ctx.db.commit()
@@ -165,6 +213,9 @@ def update_member(
         raise AppError(status.HTTP_409_CONFLICT, "member_has_no_account", "People without an account cannot be admins")
     if active is False and membership.active:
         _check_settled(ctx, user_id)
+        if not membership.user.placeholder:
+            # Whoever is taken out does not come back in with the link everybody has
+            _remove_link(ctx)
     if active and not membership.active:
         check_new_member(ctx.db, ctx.group.id)
         check_new_group(ctx.db, user_id)
@@ -251,6 +302,54 @@ def create_invite(
     return {"url": f"{get_public_url()}/invite#{token}", "token": token, "expires_at": expires_at}
 
 
+def read_link(ctx: GroupContext) -> dict:
+    """The link everybody can join with (admins only)."""
+    ctx.require_admin()
+    link = ctx.db.scalar(select(GroupLink).where(GroupLink.group_id == ctx.group.id))
+    if link is None or link.expires_at <= utcnow() or link.uses >= GROUP_LINK_USES:
+        return {"url": None, "expires_at": None, "uses": None, "max_uses": GROUP_LINK_USES}
+    token = unseal(link.token_sealed)
+    return {
+        "url": f"{get_public_url()}/invite#{token}" if token else None,
+        "expires_at": link.expires_at,
+        "uses": link.uses,
+        "max_uses": GROUP_LINK_USES,
+    }
+
+
+def create_link(ctx: GroupContext) -> dict:
+    """A new link for everybody; the one before stops working."""
+    ctx.require_admin()
+    ctx.db.execute(delete(GroupLink).where(GroupLink.group_id == ctx.group.id))
+    token = secrets.token_urlsafe(32)
+    link = GroupLink(
+        group_id=ctx.group.id,
+        token_hash=AuthService.hash_token(token),
+        token_sealed=seal(token),
+        created_by=ctx.user.id,
+        expires_at=utcnow() + timedelta(days=get_invite_expiry_days()),
+    )
+    ctx.db.add(link)
+    ctx.db.flush()
+    record(ctx, "link", link.id, "create")
+    ctx.db.commit()
+    return read_link(ctx)
+
+
+def _remove_link(ctx: GroupContext) -> None:
+    link = ctx.db.scalar(select(GroupLink).where(GroupLink.group_id == ctx.group.id))
+    if link is not None:
+        record(ctx, "link", link.id, "delete")
+        ctx.db.delete(link)
+
+
+def withdraw_link(ctx: GroupContext) -> None:
+    """Withdrawing twice is fine."""
+    ctx.require_admin()
+    _remove_link(ctx)
+    ctx.db.commit()
+
+
 def delete_group_data(db: Session, group_id: int) -> None:
     """Delete a group with everything in it, children first (the caller commits).
 
@@ -272,6 +371,7 @@ def delete_group_data(db: Session, group_id: int) -> None:
     db.execute(delete(AuditEntry).where(AuditEntry.group_id == group_id))
     db.execute(delete(IdempotencyKey).where(IdempotencyKey.group_id == group_id))
     db.execute(delete(Invite).where(Invite.group_id == group_id))
+    db.execute(delete(GroupLink).where(GroupLink.group_id == group_id))
     db.execute(delete(Membership).where(Membership.group_id == group_id))
     db.execute(delete(Group).where(Group.id == group_id))
     delete_orphans(db, member_ids)

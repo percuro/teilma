@@ -13,7 +13,7 @@ import { useSession } from '../hooks/useSession';
 import { useI18n, useT } from '../i18n';
 import { errorText } from '../lib/api';
 import { addDays, todayIn } from '../lib/dates';
-import { fieldsOf, newExpense } from '../lib/expense';
+import { blankExpense, fieldsOf } from '../lib/expense';
 import type { Group, Recurring, RecurringUnit, RecurringWrite } from '../lib/types';
 
 const UNITS: RecurringUnit[] = ['week', 'month', 'year'];
@@ -74,12 +74,8 @@ function Form({ group, item, reload, outdated }: FormProps) {
   const [unit, setUnit] = useState<RecurringUnit>(item?.unit ?? 'month');
   const [start, setStart] = useState(item?.starts_on ?? today);
   const [end, setEnd] = useState(item?.ends_on ?? '');
-  const form = useExpenseForm(
-    () => item
-      ? fieldsOf(item.expense, today, group.currency, lang)
-      : newExpense(me.id, group.members.filter((m) => m.active).map((m) => m.user_id), group.currency, today),
-    group,
-  );
+  const blank = item ? undefined : blankExpense(group, me.id, today, lang);
+  const form = useExpenseForm(() => (item ? fieldsOf(item.expense, today, group.currency, lang) : blank!), group, { usual: blank });
   const save = useGroupMutation<RecurringWrite & { version?: number }>(item ? 'PUT' : 'POST', () => (item ? `/recurring/${item.id}` : '/recurring'), (body) => body);
   const conflict = outdated?.(save) ?? false;
   const submit = (event: FormEvent) => {
@@ -88,7 +84,8 @@ function Form({ group, item, reload, outdated }: FormProps) {
     if (!expense || save.isPending || conflict) return;
     save.mutate({ expense, every, unit, starts_on: start, ends_on: end || null, ...(item && { version: item.version }) }, {
       onSuccess: () => {
-        toast(t.common.saved);
+        // What was due until today is entered at once: that must not come as a surprise
+        toast(!item && start <= today ? r.savedAndEntered : t.common.saved);
         void navigate(`/g/${group.id}/recurring`, { replace: true, viewTransition: true });
       },
     });
@@ -119,7 +116,7 @@ function Form({ group, item, reload, outdated }: FormProps) {
           <input type="date" value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
         </label>
       </div>
-      {!item && start < today && <p className="hint m-0">{r.startsHint}</p>}
+      {!item && start <= today && <p className="hint m-0">{start < today ? r.startsHint : r.startsToday}</p>}
     </fieldset>
   );
   return (

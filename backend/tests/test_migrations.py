@@ -51,6 +51,28 @@ class MigrationTest(unittest.TestCase):
         alembic(self.path, "downgrade", "0001")
         self.assertEqual(self.query(rows), before)
 
+    def test_groups_made_before_survive_both_ways(self):
+        alembic(self.path, "upgrade", "0002")
+        connection = sqlite3.connect(self.path)
+        with connection:
+            connection.execute(
+                "INSERT INTO users (id, username, display_name, password_hash, role, is_active) "
+                "VALUES (1, 'alex', 'Alex', '-', 'admin', 1)"
+            )
+            connection.execute("INSERT INTO groups (id, name) VALUES (3, 'Flat')")
+            connection.execute(
+                "INSERT INTO memberships (id, group_id, user_id, role, active) VALUES (5, 3, 1, 'admin', 1)"
+            )
+        connection.close()
+        rows = ("SELECT id, name, currency, simplify FROM groups", "SELECT id, group_id, user_id FROM memberships")
+        before = [self.query(query) for query in rows]
+        self.assertEqual([len(found) for found in before], [1, 1])
+        alembic(self.path, "upgrade", "head")
+        self.assertEqual([self.query(query) for query in rows], before)
+        self.assertEqual(self.query("SELECT default_split FROM groups"), [(None,)])
+        alembic(self.path, "downgrade", "0002")
+        self.assertEqual([self.query(query) for query in rows], before)
+
     def test_downgrade_removes_everything(self):
         alembic(self.path, "upgrade", "head")
         alembic(self.path, "downgrade", "base")

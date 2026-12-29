@@ -1,5 +1,5 @@
-"""What other apps reach with a key (token_service.TOKEN_ROUTES). Stable: see app/api/contract.py;
-the routes under /groups are for the connected overview only and may change with it."""
+"""What other apps reach with a key (token_service.TOKEN_ROUTES). Stable: see app/api/contract.py.
+The routes under /groups only answer a key made by connecting the overview."""
 
 from datetime import date
 
@@ -20,7 +20,7 @@ from app.schemas.keys import (
     KeyGroupsRead,
     KeyRead,
 )
-from app.services import balance_service, entry_service, notification_service
+from app.services import balance_service, entry_service, group_service, notification_service
 from app.services.access import GroupContext, load_group_context
 from app.services.idempotency import idempotency_key
 
@@ -53,7 +53,7 @@ def _enter(
     ctx: GroupContext,
     data: KeyExpenseWrite,
     payer: int,
-    people: list[int],
+    people: list[int] | None,
     key: str | None,
     source: str,
     response: Response,
@@ -61,14 +61,19 @@ def _enter(
     clock: Clock,
 ) -> dict:
     today: date = clock.group_today(ctx.group)
-    if len(people) > MAX_PEOPLE:
+    if people is None:
+        method, shares = group_service.usual_split(ctx.group, ctx.member_ids(active_only=True))
+    else:
+        method, shares = "equal", dict.fromkeys(sorted(people))
+    if len(shares) > MAX_PEOPLE:
         raise AppError(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "too_many_people", "Too many people to divide among", max=MAX_PEOPLE
         )
     expense = ExpenseWrite(
         **data.model_dump(include=set(KeyExpenseWrite.model_fields)),
         payers=[{"user_id": payer, "amount_cents": data.amount_cents}],
-        shares=[{"user_id": person} for person in people],
+        method=method,
+        shares=[{"user_id": person, "value": value} for person, value in shares.items()],
     )
     entry, replayed = entry_service.create_expense(ctx, expense, today, key, source=source)
     if replayed:
@@ -99,11 +104,10 @@ def create_expense(
     clock: Clock = Depends(get_clock),
     key: str | None = Depends(idempotency_key),
 ):
-    """Enter an expense the owner paid, divided equally. Send an Idempotency-Key: the same request
-    sent again then does not enter it twice."""
+    """Enter an expense the owner paid, divided as the group usually does (equally, if nothing else
+    is set). Send an Idempotency-Key: the same request sent again then does not enter it twice."""
     ctx = load_group_context(db, token.user, token.group_id)
-    people = sorted(ctx.member_ids(active_only=True))
-    return _enter(ctx, data, ctx.user.id, people, key, token.label, response, background, clock)
+    return _enter(ctx, data, ctx.user.id, None, key, token.label, response, background, clock)
 
 
 @router.get("/groups", response_model=KeyGroupsRead)
@@ -117,6 +121,8 @@ def show_groups(
             "name": item["group"].name,
             "currency": item["group"].currency,
             "today": clock.group_today(item["group"]),
+            "usual_split": group_service.usual_split(item["group"], {p["user_id"] for p in item["people"]})[0]
+            != "equal",
             "people": item["people"],
         }
         for item in balance_service.groups_with_people(db, token.user)
@@ -136,9 +142,8 @@ def create_group_expense(
     key: str | None = Depends(idempotency_key),
 ):
     """For the connected overview: an expense in one of the owner's groups, divided equally among
-    the people named."""
+    the people named; without any, as the group usually does."""
     ctx = load_group_context(db, token.user, group_id)
     # Someone who is not in the group: 422 from entry_service, as in the app itself
     payer = data.payer_id if data.payer_id is not None else ctx.user.id
-    people = sorted(data.people if data.people is not None else ctx.member_ids(active_only=True))
-    return _enter(ctx, data, payer, people, key, token.label, response, background, clock)
+    return _enter(ctx, data, payer, data.people, key, token.label, response, background, clock)

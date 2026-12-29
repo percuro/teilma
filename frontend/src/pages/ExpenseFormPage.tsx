@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Conflict } from '../components/Conflict';
 import { DateField } from '../components/DateField';
@@ -9,7 +9,8 @@ import { ReceiptSection } from '../components/ReceiptSection';
 import { useFeedback } from '../components/feedback-context';
 import { useExpenseSave, useSaveMessage, type PendingPhoto } from '../hooks/useDrafts';
 import { useExpenseForm } from '../hooks/useExpenseForm';
-import { useEntry, useGroup, useGroupMutation } from '../hooks/useGroupData';
+import { useEntries, useEntry, useGroup, useGroupMutation } from '../hooks/useGroupData';
+import { useMeta } from '../hooks/useMeta';
 import { useOnline } from '../hooks/useOnline';
 import { useOpened } from '../hooks/useOpened';
 import { usePeople } from '../hooks/usePeople';
@@ -18,7 +19,8 @@ import { useI18n } from '../i18n';
 import { errorText } from '../lib/api';
 import { todayIn } from '../lib/dates';
 import { findDraft, type Draft } from '../lib/drafts';
-import { bodyOf, fieldsOf, newExpense } from '../lib/expense';
+import { blankExpense, bodyOf, fieldsOf } from '../lib/expense';
+import { carriedTo, carryTo, dropCarried, rememberGroup } from '../lib/last-group';
 import type { Entry, ExpenseWrite, Group } from '../lib/types';
 import { PaymentForm } from './PaymentPage';
 
@@ -26,9 +28,10 @@ import { PaymentForm } from './PaymentPage';
 export function NewExpensePage() {
   const group = useGroup();
   const [params] = useSearchParams();
-  const draft = findDraft(params.get('draft') ?? '');
-  // Another draft is another form: nothing typed for the one may end up in the other
-  return queryState([group], !!group.data) ?? <NewExpense key={draft?.id ?? 'new'} group={group.data!} draft={draft} />;
+  const wanted = params.get('draft') ?? '';
+  // Another draft is another form: nothing typed for the one may end up in the other. By the address,
+  // not by what is found: the draft is gone as soon as it is saved, and the form has still to say so
+  return queryState([group], !!group.data) ?? <NewExpense key={`${group.data!.id}-${wanted}`} group={group.data!} draft={findDraft(wanted)} />;
 }
 
 function NewExpense({ group, draft: opened }: { group: Group; draft: Draft | undefined }) {
@@ -40,15 +43,28 @@ function NewExpense({ group, draft: opened }: { group: Group; draft: Draft | und
   const said = useSaveMessage();
   // It is sent meanwhile, or the store changes for another reason: the form keeps what it was opened with
   const [draft] = useState(opened);
-  const [photos, setPhotos] = useState<PendingPhoto[]>([]);
+  const [carried] = useState(() => carriedTo(group.id));
+  useEffect(dropCarried, []);
+  const [photos, setPhotos] = useState<PendingPhoto[]>(carried?.photos ?? []);
+  const receipts = useMeta().data?.receipts ?? true;
+  const earlier = useEntries('').data?.pages.flatMap((page) => page.items) ?? [];
   const zone = group.effective_timezone;
+  const blank = blankExpense(group, me.id, todayIn(zone), lang);
   const form = useExpenseForm(
-    () => draft
-      ? fieldsOf(draft.action, draft.action.date, group.currency, lang)
-      : newExpense(me.id, group.members.filter((m) => m.active).map((m) => m.user_id), group.currency, todayIn(zone)),
+    () => {
+      if (draft) return fieldsOf(draft.action, draft.action.date, group.currency, lang);
+      if (!carried) return blank;
+      const { title, note, category, date, amount } = carried;
+      return { ...blank, title, note, category, date, amount };
+    },
     group,
+    { usual: draft ? undefined : blank },
   );
   const save = useExpenseSave(draft, photos);
+  const switchTo = (id: number) => {
+    carryTo(id, { ...form.fields, photos });
+    void navigate(`/g/${id}/new`, { replace: true });
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const body = form.finish();
@@ -56,6 +72,7 @@ function NewExpense({ group, draft: opened }: { group: Group; draft: Draft | und
     save.mutate({ ...body, date: form.fields.date }, {
       onSuccess: (saved) => {
         photos.forEach((photo) => URL.revokeObjectURL(photo.url));
+        rememberGroup(group.id);
         toast(said(saved));
         void navigate(`/g/${group.id}`, { replace: true, viewTransition: true });
       },
@@ -66,8 +83,24 @@ function NewExpense({ group, draft: opened }: { group: Group; draft: Draft | und
       <h1>{t.form.newTitle}</h1>
       {draft && <DraftNotice draft={draft} />}
       <form className="form expense-form" onSubmit={submit} noValidate>
-        <ExpenseFields form={form} group={group} people={people} when={<DateField value={form.fields.date} zone={zone} onChange={(date) => form.set({ date })} />} />
-        <ReceiptSection entryId={null} receipts={[]} draftId={draft?.id} pending={photos} onPendingChange={setPhotos} />
+        {me.groups.length > 1 && !draft && (
+          <label className="field">
+            <span>{t.form.group}</span>
+            <select value={group.id} onChange={(e) => switchTo(Number(e.target.value))}>
+              {me.groups.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+            </select>
+          </label>
+        )}
+        <ExpenseFields
+          form={form} group={group} people={people} earlier={draft ? undefined : earlier}
+          when={<DateField value={form.fields.date} zone={zone} onChange={(date) => form.set({ date })} />}
+          more={{
+            content: <ReceiptSection entryId={null} receipts={[]} draftId={draft?.id} pending={photos} onPendingChange={setPhotos} />,
+            holds: receipts ? t.form.receipts(photos.length) : '',
+            // A draft may have photos waiting
+            open: !!draft || photos.length > 0,
+          }}
+        />
         {save.isError && <p className="error m-0" role="alert">{errorText(save.error)}</p>}
         <div className="button-row wide">
           <button type="submit" className="button primary" disabled={save.isPending}>{t.common.save}</button>
@@ -107,7 +140,7 @@ function EditExpense({ group, entry, reload, outdated }: EditExpenseProps) {
   const kept = entry.rate_source === 'ecb' && entry.rate
     ? { currency: entry.currency, date: entry.date, rate: entry.rate, rate_date: entry.rate_date }
     : undefined;
-  const form = useExpenseForm(() => fieldsOf(bodyOf(entry), entry.date, group.currency, lang), group, kept);
+  const form = useExpenseForm(() => fieldsOf(bodyOf(entry), entry.date, group.currency, lang), group, { kept });
   const save = useGroupMutation<ExpenseWrite & { version: number }>('PUT', () => `/expenses/${entry.id}`, (body) => body);
   const conflict = outdated(save);
   const submit = (event: FormEvent) => {

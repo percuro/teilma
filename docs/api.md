@@ -60,7 +60,7 @@ curl -X POST -H "Authorization: Bearer ak_…" -H "Content-Type: application/jso
 { "id": 58, "path": "/g/3/entries/58", "group_name": "Flat", "currency": "EUR", "total_cents": 4210, "my_share_cents": 2105 }
 ```
 
-- The owner of the key paid, and the expense is divided equally among everyone who is in the group now. For anything else, open it in the app: `path` is its page below the app's address.
+- The owner of the key paid, and the expense is divided among everyone who is in the group now: equally, or as the group usually does if an admin has set that (*Usual split*, for example 60 and 40 percent). For anything else, open it in the app: `path` is its page below the app's address.
 - `title` (up to 120 characters), `date` (tomorrow at the latest), `amount_cents` and `currency` are required; `category` and `note` are not. The categories are `groceries`, `eating_out`, `household`, `rent`, `utilities`, `transport`, `travel`, `leisure`, `children`, `health`, `gifts` and `other`.
 - In another currency than the group's, it takes the reference rate of the day; `total_cents` and `my_share_cents` are in the group's currency.
 - Send an `Idempotency-Key` (8 to 64 characters, new for each expense): if the answer gets lost and the same request is sent again, the expense is still there only once. The second answer has the status 200 instead of 201 and the header `Idempotent-Replayed: true`.
@@ -84,7 +84,7 @@ curl -X POST https://split.example.org/api/v1/connect/token -H "Content-Type: ap
 
 A wrong secret uses the code up. Scopes this version does not know are left out, so an older teilma can be connected with a newer vorzimma. `DELETE /api/v1/connect/token` with the key itself revokes it: that is how vorzimma ends the connection from its side.
 
-`groups` is made for vorzimma, which keeps up with it: `GET /api/v1/key/groups` and `POST /api/v1/key/groups/{group_id}/expenses` (as above, and optionally `payer_id` and `people`) are not part of the stable API. For a script, create a key by hand.
+With `groups`, vorzimma uses `GET /api/v1/key/groups` and `POST /api/v1/key/groups/{group_id}/expenses` (as above, and optionally `payer_id` and `people`: with `people` it is divided equally among them). `usual_split` says of a group that it usually does not divide equally. For a script, create a key by hand.
 
 ### Inviting somebody from there
 
@@ -104,7 +104,19 @@ The link does not take the place of a member without an account: for that, an ad
 
 ## Stability
 
-`GET /health` and everything under `/api/v1/key` except `/api/v1/key/groups` are stable: fields are only added, never removed or changed, and a test compares them with the first release on every change. Everything else under `/api/v1` serves the web app and may change in any release; a key cannot reach it, except for what [connecting](#connecting-vorzimma) uses.
+From 1.0 on, teilma follows [Semantic Versioning](https://semver.org/) for everything you can build on. **Stable until 2.0** are:
+
+- **The API you can reach with a key:** everything under `/api/v1/key`, how [vorzimma is connected](#connecting-vorzimma) and lets others in (`POST` and `DELETE /api/v1/connect/token`, `POST /api/v1/connect/invitations`), and `GET /api/health`. They are marked `x-stability: stable` in the API description.
+- **The error format and the codes** [below](#errors).
+- **The settings** in [configuration](configuration.md): names, meaning and defaults.
+- **The export of a group:** the JSON document names its format, `group-export/1`, and only gets new fields; the CSV table keeps its columns in their order.
+- **The data volume:** every 1.x starts on the data of an earlier one, also of a 0.1.0-rc, and migrates it.
+
+Within 1.x nothing of this is removed or renamed, no request field becomes required, no limit becomes stricter and no field that always had a value becomes null. What may be added: operations, optional request fields, response fields, error codes and values of an enum (another category, for example). So **ignore fields and values you do not know** instead of failing on them. A test in every build compares the stable API with the one of 1.0.0.
+
+**Internal** are all other operations under `/api/v1`. They serve the web app and may change in any release; a key cannot reach them.
+
+**Not part of the promise** are the texts for people (`message`) and which payments are proposed to settle a group: they always settle it, but there can be more than one way.
 
 ## Errors
 

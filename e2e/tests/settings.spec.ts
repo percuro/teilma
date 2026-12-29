@@ -17,7 +17,7 @@ test('switch the interface to English and back', async ({ page, request }) => {
   await page.goto(`/g/${group.id}`);
   await expect(page.getByRole('heading', { level: 1, name: 'Expenses' })).toBeVisible();
   // The third link is the plus button, named for screen readers only
-  await expect(page.getByRole('navigation', { name: 'Sections' }).getByRole('link')).toHaveText(['Expenses', 'Balances', '', 'History', 'Group']);
+  await expect(page.getByRole('navigation', { name: 'Pages' }).getByRole('link')).toHaveText(['Expenses', 'Balances', '', 'History', 'Group']);
 
   await page.goto('/profile');
   await (await openSetting(page, /^Language/)).getByRole('radio', { name: 'Same as the browser' }).click();

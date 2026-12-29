@@ -2,9 +2,9 @@
  * An expense while it is being entered: what stands in the fields, what it means, and how it would be
  * divided. The server decides in the end; docs/calculation.md describes both.
  */
-import { readAmount, readHundredths, writeAmount, writeHundredths } from './money';
+import { isAmountSoFar, readAmount, readHundredths, writeAmount, writeHundredths } from './money';
 import { convert, decimalsOf, divide, MAX_TOTAL, PERCENT_TOTAL, readRate } from './split';
-import type { Entry, ExpenseBody, Method } from './types';
+import type { DefaultSplit, Entry, ExpenseBody, Group, Method } from './types';
 
 export const CATEGORIES = [
   'groceries', 'eating_out', 'household', 'rent', 'utilities', 'transport',
@@ -58,11 +58,36 @@ export interface Reading {
 
 const NO_VALUES = { amounts: {}, percent: {}, shares: {} };
 
-export function newExpense(me: number, people: number[], currency: string, date: string): ExpenseFields {
+/** `usual`: how the group divides, or null for equally */
+export function newExpense(me: number, people: number[], currency: string, date: string, usual: DefaultSplit | null = null, lang: 'de' | 'en' = 'de'): ExpenseFields {
   return {
     title: '', note: '', category: 'other', date, amount: '', currency, rateBy: 'day', rate: '', total: '',
-    payer: me, paid: {}, method: 'equal', people, values: NO_VALUES,
+    payer: me, paid: {}, method: 'equal', people, values: NO_VALUES, ...(usual ? usualFields(usual, lang) : {}),
   };
+}
+
+/** What a new expense of the group starts with, as the group is now. */
+export function blankExpense(group: Group, me: number, date: string, lang: 'de' | 'en'): ExpenseFields {
+  const people = group.members.filter((m) => m.active).map((m) => m.user_id);
+  return newExpense(me, people, group.currency, date, group.default_split?.applies ? group.default_split : null, lang);
+}
+
+function usualFields({ method, shares }: DefaultSplit, lang: 'de' | 'en'): Pick<ExpenseFields, 'method' | 'values'> {
+  const typed = Object.fromEntries(shares.filter((share) => share.value > 0).map((share) => [share.user_id, writeHundredths(share.value, lang)]));
+  return { method, values: { ...NO_VALUES, [method]: typed } };
+}
+
+/** Whether the fields divide the way the group usually does. */
+export function isUsual({ method, values }: Pick<ExpenseFields, 'method' | 'values'>, usual: DefaultSplit): boolean {
+  const typed = method === usual.method ? readValues(values[usual.method], readHundredths) : null;
+  const expected = usual.shares.filter((share) => share.value > 0);
+  return !!typed && typed.size === expected.length && expected.every((share) => typed.get(share.user_id) === share.value);
+}
+
+/** The category an expense with this title had last time; null: there was none. */
+export function categoryOf(title: string, entries: readonly Pick<Entry, 'kind' | 'title' | 'category'>[]): string | null {
+  const wanted = title.trim().toLocaleLowerCase();
+  return (wanted && entries.find((entry) => entry.kind === 'expense' && entry.title.trim().toLocaleLowerCase() === wanted)?.category) || null;
 }
 
 /** The fields for something that exists: an entry, a draft or the template of a recurring expense. */
@@ -134,8 +159,8 @@ function readValues(typed: Typed, read: (text: string) => number | null): Map<nu
   return values;
 }
 
-/** Whether a field of an amount says something wrong; an empty one does not. */
-export const isAmount = (text: string | undefined, currency: string): boolean => !text?.trim() || readAmount(text, decimalsOf(currency)) !== null;
+/** Whether what stands in a field of an amount can be right; also while somebody is still adding up. */
+export const isAmount = (text: string | undefined, currency: string): boolean => isAmountSoFar(text ?? '', decimalsOf(currency));
 
 const sum = (values: ReadonlyMap<number, number>) => [...values.values()].reduce((all, value) => all + value, 0);
 

@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { addExpense, addPerson, createGroup, groupToday, joinByInvite } from './helpers';
+import { addExpense, addPerson, createGroup, groupToday, joinByInvite, openDivision, openMore } from './helpers';
 
 interface Entry {
   id: number;
@@ -45,7 +45,13 @@ test('the first expense: in equal parts, down to the last cent', async ({ page, 
   await page.getByRole('main').getByRole('link', { name: 'Ausgabe eintragen' }).click();
   await page.getByLabel('Betrag', { exact: true }).fill('10');
   await page.getByLabel('Wofür?').fill('Brot und Käse');
+  // What is usual is one sentence, and what it means for whoever looks
+  const sentence = page.locator('summary').filter({ hasText: 'Du hast bezahlt, für alle gleich' });
+  await expect(sentence).toContainText(/Dein Anteil: €\s3,3[34]/);
+  await expect(page.getByLabel('Wer hat bezahlt?')).toBeHidden();
+  await openMore(page);
   await page.getByLabel('Kategorie').selectOption({ label: 'Lebensmittel' });
+  await openDivision(page);
   await expect(page.getByRole('figure')).toContainText(/So wird geteilt: .*Jonas €\s3,3[34]/);
   await save(page);
 
@@ -66,6 +72,7 @@ test('the first expense: in equal parts, down to the last cent', async ({ page, 
 test('someone who was not there is left out', async ({ page, request }) => {
   const { group, me, jonas } = await groupOfThree(request);
   await newExpense(page, group.id, 'Kino', '24,00');
+  await openDivision(page);
   await page.getByRole('checkbox', { name: /^Lea/ }).uncheck();
   await page.getByLabel('Wer hat bezahlt?').selectOption({ label: 'Jonas' });
   await save(page);
@@ -83,6 +90,7 @@ test('amounts, percent and shares, with the rest spread at a tap', async ({ page
   };
 
   await newExpense(page, group.id, 'Restaurant', '50,00');
+  await openDivision(page);
   await way(page, 'Beträge').click();
   await page.getByLabel(`Betrag für ${myName}`).fill('20');
   await expect(page.getByText('Noch € 30,00 offen')).toBeVisible();
@@ -95,6 +103,7 @@ test('amounts, percent and shares, with the rest spread at a tap', async ({ page
   expect(await shares('Restaurant')).toEqual([2000, 1500, 1500]);
 
   await newExpense(page, group.id, 'Strom', '80,00');
+  await openDivision(page);
   await way(page, 'Prozent').click();
   await page.getByLabel(`Prozent für ${myName}`).fill('50');
   await page.getByLabel('Prozent für Jonas').fill('62,5');
@@ -106,6 +115,7 @@ test('amounts, percent and shares, with the rest spread at a tap', async ({ page
 
   // Two for the couple, one for the third: only one number changes
   await newExpense(page, group.id, 'Hütte', '90,00');
+  await openDivision(page);
   await way(page, 'Anteile').click();
   await expect(page.getByLabel('Anteile für Jonas')).toHaveValue('1');
   await page.getByLabel('Anteile für Jonas').fill('2');
@@ -117,6 +127,7 @@ test('amounts, percent and shares, with the rest spread at a tap', async ({ page
 test('several people paid', async ({ page, request }) => {
   const { group, me, jonas, myName } = await groupOfThree(request);
   await newExpense(page, group.id, 'Geschenk', '45,00');
+  await openDivision(page);
   await page.getByLabel('Wer hat bezahlt?').selectOption({ label: 'Mehrere Personen' });
   // What is typed already stands for whoever paid until now
   await expect(page.getByLabel(`${myName} hat bezahlt`)).toHaveValue('45,00');
@@ -177,10 +188,46 @@ test('what is missing is said, and the first of it is where the cursor goes', as
   await expect(page.getByText('Schreib dazu, wofür es war.')).toBeVisible();
   await expect(page.getByLabel('Wofür?')).toBeFocused();
   await page.getByLabel('Wofür?').fill('Eis');
+  await openDivision(page);
   await page.getByRole('button', { name: 'Niemand' }).click();
+  // Closed again, it opens by itself: what is missing has to be seen
+  await page.locator('summary').filter({ hasText: 'Du hast bezahlt, für niemanden' }).click();
+  await expect(page.getByLabel('Wer hat bezahlt?')).toBeHidden();
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByText('Wähle mindestens eine Person.')).toBeVisible();
   expect(await entriesOf(request, group.id)).toEqual([]);
+});
+
+test('a receipt is added up in the amount, and the category follows what was entered before', async ({ page, request }) => {
+  const { group, me, jonas } = await groupOfThree(request);
+  await addExpense(request, group.id, me, [me, jonas], { title: 'Bäckerei', amount_cents: 500, category: 'groceries' });
+  await page.goto(`/g/${group.id}/new`);
+  await expect(page.getByLabel('Betrag', { exact: true })).toBeFocused();
+  await page.keyboard.type('4,20+1,30*2');
+  await expect(page.locator('#field-amount-note')).toContainText(/€\s6,80/);
+  await page.getByLabel('Wofür?').fill('Bäckerei');
+  await expect(page.locator('summary').filter({ hasText: /^Mehr/ })).toContainText('Heute · Lebensmittel · ohne Beleg');
+  await save(page);
+  expect((await entriesOf(request, group.id))[0]).toMatchObject({ title: 'Bäckerei', amount_cents: 680, category: 'groceries' });
+});
+
+test('from the icon of the app to the form, and over to the other group with what is typed', async ({ page, request }) => {
+  const { group: first } = await createGroup(request);
+  const { group: second } = await createGroup(request);
+  await page.goto(`/g/${first.id}/new`);
+  await page.getByLabel('Betrag', { exact: true }).fill('18');
+  await page.getByLabel('Wofür?').fill('Kerzen');
+  await page.getByRole('combobox', { name: 'Gruppe', exact: true }).selectOption({ label: second.name });
+  await expect(page).toHaveURL(new RegExp(`/g/${second.id}/new$`));
+  await expect(page.getByLabel('Betrag', { exact: true })).toHaveValue('18');
+  await expect(page.getByLabel('Wofür?')).toHaveValue('Kerzen');
+  await save(page);
+  expect(await entriesOf(request, first.id)).toEqual([]);
+  expect((await entriesOf(request, second.id)).map((e) => e.title)).toEqual(['Kerzen']);
+  // The shortcut goes to the group of the last expense
+  await page.goto('/?open=add');
+  await expect(page).toHaveURL(new RegExp(`/g/${second.id}/new$`));
+  await expect(page.getByLabel('Betrag', { exact: true })).toHaveValue('');
 });
 
 test('search and filter find an entry, and "back" finds the same list', async ({ page, request }) => {
@@ -248,4 +295,20 @@ test('everyone in the group sees the same, and nobody else sees anything', async
   await expect(mika.page.getByText(/gibt es nicht/)).toBeVisible();
   await mika.context.close();
   await page.close();
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test('the number keys have no plus, so there is a button for it', async ({ page, request }) => {
+    const { group } = await createGroup(request);
+    await page.goto(`/g/${group.id}/new`);
+    const amount = page.getByLabel('Betrag', { exact: true });
+    await expect(page.getByRole('button', { name: 'Plus' })).toBeDisabled();
+    await amount.fill('4,20');
+    await page.getByRole('button', { name: 'Plus' }).tap();
+    await expect(amount).toBeFocused();
+    await page.keyboard.type('1,30');
+    await expect(page.locator('#field-amount-note')).toContainText(/€\s5,50/);
+  });
 });

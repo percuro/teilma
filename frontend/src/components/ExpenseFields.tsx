@@ -1,16 +1,19 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import type { ExpenseForm } from '../hooks/useExpenseForm';
 import { useFormat } from '../hooks/useFormat';
 import type { People } from '../hooks/usePeople';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
-import { CATEGORIES, isAmount, spreadRest, type ExpenseFields as Fields, type Problem, type Typed } from '../lib/expense';
-import { writeAmount, writeHundredths } from '../lib/money';
+import { addDays, todayIn } from '../lib/dates';
+import { CATEGORIES, categoryOf, isAmount, isUsual, spreadRest, type Category, type ExpenseFields as Fields, type Problem, type Typed } from '../lib/expense';
+import { isCalculation, writeAmount, writeHundredths } from '../lib/money';
 import { DECIMALS, decimalsOf, GROUP_CURRENCIES } from '../lib/split';
-import type { Group, Member, Method } from '../lib/types';
+import type { Entry, Group, Member, Method } from '../lib/types';
 import { AmountField } from './AmountField';
 import { CategoryIcon } from './CategoryIcon';
 import { Mat } from './Mat';
+import { MoreFields } from './MoreFields';
+import { PartField, PartName } from './PartField';
 
 const METHODS: Method[] = ['equal', 'amounts', 'percent', 'shares'];
 const SEVERAL = 'several';
@@ -19,15 +22,23 @@ interface ExpenseFieldsProps {
   form: ExpenseForm;
   group: Group;
   people: People;
-  /** Between who paid and how it is split: the day, or the rhythm */
+  /** The day, or the rhythm of a recurring one: that always shows */
   when: ReactNode;
   /** Nothing is known yet of the day it will be entered */
   recurring?: boolean;
+  /** A new one: the cursor stands in the amount, and the category follows what was entered before */
+  earlier?: readonly Entry[];
+  /** What else belongs to the second stage */
+  more?: { content: ReactNode; holds: string; open?: boolean };
 }
 
-/** What makes an expense: how much, what for, who paid, whose share is what. */
-export function ExpenseFields({ form, group, people, when, recurring }: ExpenseFieldsProps) {
+/**
+ * What makes an expense: how much and what for. Who paid and whose share is what is one sentence as long
+ * as it is the usual; the rest comes after that.
+ */
+export function ExpenseFields({ form, group, people, when, recurring, earlier, more }: ExpenseFieldsProps) {
   const { form: w, categories } = useT();
+  const f = useFormat();
   const { fields, set, reading, tried } = form;
   const problem = tried ? reading.problem : null;
   const said = (field: Problem['field']) => (problem?.field === field ? sayProblem(w, problem) : null);
@@ -35,38 +46,82 @@ export function ExpenseFields({ form, group, people, when, recurring }: ExpenseF
   const { start } = form;
   const wasPart = (id: number) => start.people.includes(id) || start.payer === id || !!start.paid[id] || partOf(start, id);
   const offered = people.all.filter((m) => m.active || wasPart(m.user_id));
+  // Chosen by hand, a category stays, whatever is typed as the title
+  const [chosen, setChosen] = useState(!earlier);
+  const today = todayIn(group.effective_timezone);
+  const day = fields.date === today ? w.today : fields.date === addDays(today, -1) ? w.yesterday : f.date(fields.date);
+  const holds = [!recurring && day, categories[fields.category as Category], more?.holds, fields.note.trim() && w.withNote];
 
   return (
     <>
-      <AmountLine form={form} group={group} error={said('amount')} />
+      <AmountLine form={form} group={group} error={said('amount')} first={!!earlier} />
       {fields.currency !== group.currency && <Conversion form={form} group={group} recurring={recurring} />}
       <label className="field">
         <span>{w.whatFor}</span>
         <input
           id="field-title" value={fields.title} maxLength={120} placeholder={w.whatForPlaceholder} autoComplete="off" autoCapitalize="sentences"
           aria-invalid={!!said('title')} aria-describedby={said('title') ? 'title-note' : undefined}
-          onChange={(e) => set({ title: e.target.value })}
+          onChange={(e) => set({ title: e.target.value, ...(chosen ? {} : { category: categoryOf(e.target.value, earlier!) ?? start.category }) })}
         />
         {said('title') && <span className="error" id="title-note">{said('title')}</span>}
       </label>
-      <label className="field">
-        <span>{w.category}</span>
-        <span className="with-sign">
-          <CategoryIcon category={fields.category} />
-          <select value={fields.category} onChange={(e) => set({ category: e.target.value })}>
-            {CATEGORIES.map((category) => <option key={category} value={category}>{categories[category]}</option>)}
-          </select>
-        </span>
-      </label>
-      <Payers form={form} offered={offered} error={said('payers')} />
-      {when}
-      <Split form={form} offered={offered} people={people} error={said('people') ?? said('values')} />
-      <label className="field">
-        <span>{w.note}</span>
-        <textarea value={fields.note} rows={2} maxLength={1000} onChange={(e) => set({ note: e.target.value })} />
-      </label>
+      <Division form={form} group={group} offered={offered} people={people}>
+        <Payers form={form} offered={offered} error={said('payers')} />
+        <Split form={form} offered={offered} people={people} error={said('people') ?? said('values')} />
+      </Division>
+      {recurring && when}
+      <MoreFields title={w.more} holds={holds.filter(Boolean).join(' · ')} open={start.note !== '' || more?.open}>
+        {!recurring && when}
+        <label className="field">
+          <span>{w.category}</span>
+          <span className="with-sign">
+            <CategoryIcon category={fields.category} />
+            <select value={fields.category} onChange={(e) => { setChosen(true); set({ category: e.target.value }); }}>
+              {CATEGORIES.map((category) => <option key={category} value={category}>{categories[category]}</option>)}
+            </select>
+          </span>
+        </label>
+        <label className="field">
+          <span>{w.note}</span>
+          <textarea value={fields.note} rows={2} maxLength={1000} onChange={(e) => set({ note: e.target.value })} />
+        </label>
+        {more?.content}
+      </MoreFields>
     </>
   );
+}
+
+interface DivisionProps {
+  form: ExpenseForm;
+  group: Group;
+  offered: Member[];
+  people: People;
+  children: ReactNode;
+}
+
+/** Who paid and how it is divided, as a sentence that opens. What a sentence cannot say is open at once. */
+function Division({ form: { fields, start, reading }, group, offered, people, children }: DivisionProps) {
+  const s = useT().form.sentence;
+  const f = useFormat();
+  const me = useSession();
+  const usual = group.default_split?.applies ? group.default_split : null;
+  const special = (now: Fields) => now.payer === null || (now.method !== 'equal' && !(usual && isUsual(now, usual)));
+  const paid = fields.payer === null ? s.severalPaid : fields.payer === me.id ? s.youPaid : s.paid(people.fullName(fields.payer));
+  const within = offered.filter((m) => fields.people.includes(m.user_id));
+  const names = within.map((m) => (m.user_id === me.id ? s.you : m.display_name));
+  const divided = () => {
+    if (usual && isUsual(fields, usual)) return s.usual;
+    if (fields.method !== 'equal') return s.methods[fields.method];
+    if (within.length === 0) return s.nobody;
+    if (within.length === 1) return s.only(names[0]);
+    if (within.length === offered.length) return s.all;
+    return names.length > 3 ? s.someOf(names.length, offered.length) : s.some(new Intl.ListFormat(f.lang).format(names));
+  };
+  const mine = reading.shares.get(me.id) ?? 0;
+  const part = reading.shares.size === 0 ? s.change : mine > 0 ? s.yourPart(f.money(mine, reading.currency)) : s.notInvolved;
+  // Somebody in it has left meanwhile: whoever changes it wants to see that
+  const open = special(start) || offered.some((m) => !m.active);
+  return <MoreFields title={`${paid}, ${divided()}`} holds={part} open={open}>{children}</MoreFields>;
 }
 
 const partOf = (fields: Fields, id: number) => fields.method !== 'equal' && !!fields.values[fields.method][id];
@@ -77,29 +132,40 @@ function sayProblem(w: ReturnType<typeof useT>['form'], problem: Problem): strin
   return problem.code === 'invalid' ? w.problems.invalid : w.problems[problem.field];
 }
 
-function AmountLine({ form: { fields, set }, group, error }: { form: ExpenseForm; group: Group; error: string | null }) {
+function AmountLine({ form: { fields, set, reading }, group, error, first }: { form: ExpenseForm; group: Group; error: string | null; first: boolean }) {
   const { form: w, money } = useT();
   const f = useFormat();
+  const field = useRef<HTMLInputElement>(null);
   const id = 'field-amount';
   const common = [group.currency, ...GROUP_CURRENCIES.filter((code) => code !== group.currency)];
   const others = Object.keys(DECIMALS).filter((code) => !common.includes(code)).sort();
   const option = (code: string) => <option key={code} value={code} title={f.currency(code)}>{code}</option>;
   const wrong = error ?? (isAmount(fields.amount, fields.currency) ? null : money.invalid);
+  const sum = isCalculation(fields.amount) && reading.amount !== null ? money.sum(f.money(reading.amount, fields.currency)) : null;
+  const note = wrong ?? sum;
+  // The number keys of a phone have no plus
+  const plus = () => {
+    const at = field.current?.selectionStart ?? fields.amount.length;
+    set({ amount: `${fields.amount.slice(0, at)}+${fields.amount.slice(at)}` });
+    field.current?.focus();
+    requestAnimationFrame(() => field.current?.setSelectionRange(at + 1, at + 1));
+  };
   return (
     <div className="field amount-line">
       <label htmlFor={id}>{w.amount}</label>
       <span className="amount-row">
         <input
-          id={id} inputMode="decimal" autoComplete="off" placeholder="0" value={fields.amount}
-          aria-invalid={!!wrong} aria-describedby={wrong ? `${id}-note` : undefined}
+          ref={field} id={id} inputMode="decimal" autoComplete="off" autoFocus={first} placeholder="0" value={fields.amount}
+          aria-invalid={!!wrong} aria-describedby={note ? `${id}-note` : undefined}
           onChange={(e) => set({ amount: e.target.value })}
         />
+        <button type="button" className="button plus" onPointerDown={(e) => e.preventDefault()} onClick={plus} disabled={!fields.amount.trim()} aria-label={money.plus}>+</button>
         <select aria-label={w.currency} value={fields.currency} onChange={(e) => set({ currency: e.target.value })}>
           {common.map(option)}
           <optgroup label={w.otherCurrencies}>{others.map(option)}</optgroup>
         </select>
       </span>
-      {wrong && <span className="error" id={`${id}-note`}>{wrong}</span>}
+      {note && <span className={wrong ? 'error' : 'hint'} id={`${id}-note`}>{note}</span>}
     </div>
   );
 }
@@ -261,35 +327,5 @@ function Split({ form: { fields, set, reading }, offered, people, error }: { for
       )}
       {error && <p className="error m-0" id={`${id}-error`}>{error}</p>}
     </fieldset>
-  );
-}
-
-function PartName({ name, mine }: { name: string; mine: boolean }) {
-  return <span className={mine ? 'name mine' : 'name'}>{name}</span>;
-}
-
-interface PartFieldProps {
-  name: string;
-  mine: boolean;
-  /** For screen readers: what the number is */
-  label: string;
-  unit: string;
-  value: string;
-  onChange: (text: string) => void;
-  wrong: boolean;
-  children?: ReactNode;
-}
-
-/** One person with a number to type. */
-function PartField({ name, mine, label, unit, value, onChange, wrong, children }: PartFieldProps) {
-  return (
-    <label className="part">
-      <PartName name={name} mine={mine} />
-      {children}
-      <span className="with-unit">
-        <input inputMode="decimal" autoComplete="off" aria-label={label} placeholder="0" value={value} aria-invalid={wrong} onChange={(e) => onChange(e.target.value)} />
-        <span className="unit">{unit}</span>
-      </span>
-    </label>
   );
 }

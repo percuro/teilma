@@ -12,6 +12,7 @@ import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
 import type { Balances, Group, PersonBalance, Transfer } from '../lib/types';
 import { SettleSheet } from './SettleSheet';
+import { WhySheet } from './WhySheet';
 
 /** Who gets and who owes, and the payments after which nobody does any more. */
 export function BalancesPage() {
@@ -56,6 +57,7 @@ function View({ group, balances }: { group: Group; balances: Balances }) {
         <p className="sub">
           {transfers.length === 0 ? b.emptyText : mine && figures(mine, b.paidAndShare(money(mine.paid_cents), money(mine.share_cents)), b.iSent, b.iReceived).join(' ')}
         </p>
+        {mine && mine.balance_cents !== 0 && <button type="button" className="button" onClick={() => show('why')}>{b.why}</button>}
       </section>
       {transfers.length > 0 && (
         <>
@@ -94,6 +96,7 @@ function View({ group, balances }: { group: Group; balances: Balances }) {
         </SettingGroup>
       )}
       {group.members.length > 1 && <Link className="button wide" to={`/g/${group.id}/pay`} viewTransition>{b.enter}</Link>}
+      {open === 'why' && mine && mine.balance_cents !== 0 && <WhySheet balance={mine.balance_cents} currency={balances.currency} onClose={() => show(null)} />}
       {opened && <SettleSheet transfer={opened} currency={balances.currency} onClose={() => show(null)} />}
     </>
   );

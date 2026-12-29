@@ -23,7 +23,7 @@ test('without a connection the app starts with the group this device loaded last
   await page.reload();
   await expect(page.getByText('Offline: Du siehst den Stand')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: group.name })).toBeVisible();
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Ausgaben' }).click();
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Ausgaben' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Ausgaben' })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: /Brennholz/ })).toBeVisible();
 

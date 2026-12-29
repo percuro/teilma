@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyOf, effectOn, fieldsOf, isInvolved, newExpense, readExpense, saysTheSame, spreadRest, type ExpenseFields } from './expense';
+import { bodyOf, categoryOf, effectOn, fieldsOf, isInvolved, isUsual, newExpense, readExpense, saysTheSame, spreadRest, type ExpenseFields } from './expense';
 import { writeAmount } from './money';
 import type { Entry } from './types';
 
@@ -116,6 +116,33 @@ describe('a saved expense', () => {
     expect([effectOn(entry, 1), effectOn(entry, 2), effectOn(entry, 3)]).toEqual([813, -813, 0]);
     expect([isInvolved(entry, 2), isInvolved(entry, 3)]).toEqual([true, false]);
   });
+});
+
+describe('the usual split of a group', () => {
+  const usual = { method: 'percent' as const, shares: [{ user_id: 1, value: 6250 }, { user_id: 2, value: 3750 }, { user_id: 3, value: 0 }] };
+
+  it('stands in a new expense, without who usually has no part', () => {
+    const start = { ...newExpense(1, [1, 2, 3], 'EUR', DAY, usual, 'de'), title: 'Miete', amount: '1000' };
+    expect(start.values.percent).toEqual({ 1: '62,5', 2: '37,5' });
+    expect(readExpense(start, 'EUR').body).toMatchObject({ method: 'percent', shares: [{ user_id: 1, value: 6250 }, { user_id: 2, value: 3750 }] });
+    expect(isUsual(start, usual)).toBe(true);
+  });
+
+  it('is told from any other', () => {
+    const start = newExpense(1, [1, 2, 3], 'EUR', DAY, usual, 'en');
+    expect(isUsual({ ...start, values: { ...none, percent: { 1: '62.5', 2: '37.5', 3: '0' } } }, usual)).toBe(true);
+    expect(isUsual({ ...start, values: { ...none, percent: { 1: '60', 2: '40' } } }, usual)).toBe(false);
+    expect(isUsual({ ...start, values: { ...none, percent: { 1: '62.5', 2: 'x' } } }, usual)).toBe(false);
+    expect(isUsual({ ...start, method: 'equal' }, usual)).toBe(false);
+  });
+});
+
+it('finds the category of the last expense with the same title', () => {
+  const of = (title: string, category: string, kind: 'expense' | 'payment' = 'expense') => ({ title, category, kind });
+  const entries = [of('Billa', 'groceries'), of('billa', 'other'), of('', 'gifts', 'payment')];
+  expect(categoryOf(' BILLA ', entries)).toBe('groceries');
+  expect(categoryOf('Bill', entries)).toBeNull();
+  expect(categoryOf('', entries)).toBeNull();
 });
 
 it('spreads the rest among those without a value', () => {

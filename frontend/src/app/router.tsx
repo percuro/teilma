@@ -28,6 +28,7 @@ const page = {
   balances: lazyPage(() => import('../pages/BalancesPage'), (m) => m.BalancesPage),
   history: lazyPage(() => import('../pages/HistoryPage'), (m) => m.HistoryPage),
   settings: lazyPage(() => import('../pages/GroupPage'), (m) => m.GroupPage),
+  importing: lazyPage(() => import('../pages/ImportPage'), (m) => m.ImportPage),
 };
 
 // Pages without the app's frame: one-time links (token in the fragment) and registration
@@ -70,6 +71,7 @@ export const router = createBrowserRouter([
               { path: 'balances', lazy: page.balances },
               { path: 'history', lazy: page.history },
               { path: 'settings', lazy: page.settings },
+              { path: 'import', lazy: page.importing },
             ],
           },
           { path: '*', element: <Navigate to="/" replace /> },

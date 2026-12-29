@@ -155,11 +155,11 @@ test.describe('somebody the overview invited', () => {
   });
 
   test('gets only an account when the admin chose no group', async ({ page: mine, browser, request, baseURL }) => {
-    const { invite, collect } = await invited(mine, request, baseURL, 'keine Gruppe, nur ein Konto');
+    const { invite, collect } = await invited(mine, request, baseURL, 'keine Gruppe, nur ein Zugang');
     const { context, page, asked } = await open(browser, invite, uniqueUsername());
     await expect(page.getByRole('heading', { level: 1, name: 'Mit vorzimma verbinden' })).toBeVisible();
     await fillPassword(page);
-    const back = await wayBack(page, () => page.getByRole('button', { name: 'Konto anlegen und verbinden' }).click());
+    const back = await wayBack(page, () => page.getByRole('button', { name: 'Zugang anlegen und verbinden' }).click());
     expect(await collect(back.get('code'), asked.verifier)).toEqual({ account: 'Mia', scopes: ['balance', 'groups'], groups: [] });
     await context.close();
   });

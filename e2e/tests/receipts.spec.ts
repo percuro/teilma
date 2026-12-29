@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { addExpense, axeViolations, confirmDialog, createGroup, openSetting, receiptPhoto } from './helpers';
+import { addExpense, axeViolations, confirmDialog, createGroup, openMore, openSetting, receiptPhoto } from './helpers';
 
 interface Receipt { id: number; width: number; height: number; content_type: string }
 
@@ -13,6 +13,7 @@ test('an expense with a photo: attach, see large, delete', async ({ page, reques
   await page.goto(`/g/${group.id}/new`);
   await page.getByLabel('Betrag', { exact: true }).fill('12,10');
   await page.getByLabel('Wofür?').fill('Markt');
+  await openMore(page);
   await page.getByTestId('receipt-library').setInputFiles(await photo(page));
   await expect(show(page, 1)).toBeVisible();
   await page.getByRole('button', { name: 'Speichern' }).click();

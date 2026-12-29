@@ -1,18 +1,22 @@
 import type { ReactNode } from 'react';
 import { Avatar } from '../components/Avatar';
-import { DownloadIcon, GlobeIcon, HomeIcon, LogoutIcon, PlusIcon, ReceiptIcon, ScaleIcon, TrashIcon } from '../components/Icons';
+import { DownloadIcon, GlobeIcon, HomeIcon, LogoutIcon, PlusIcon, ReceiptIcon, ScaleIcon, SlidersIcon, SyncIcon, TrashIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
 import { SettingGroup, SettingRow } from '../components/SettingRow';
 import { Sheet } from '../components/Sheet';
 import { useFormat } from '../hooks/useFormat';
 import { useGroup } from '../hooks/useGroupData';
+import { usePeople } from '../hooks/usePeople';
 import { useOpenSheet } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
 import type { Group, Member } from '../lib/types';
+import { sayUsual } from '../lib/usual';
 import { DeleteGroup, Downloads, LeaveGroup } from './group/Data';
+import { InviteToGroup } from './group/GroupLink';
 import { AddPerson, LinkCreator, MemberDetails, RenameMember } from './group/Members';
 import { Currency, GroupName, Simplify, Timezone } from './group/Settings';
+import { UsualSplit } from './group/UsualSplit';
 
 /** Who belongs to the group, and what is set for everyone. */
 export function GroupPage() {
@@ -32,7 +36,7 @@ function GroupSettings({ group }: { group: Group }) {
         </div>
         <div>
           {isAdmin && <Settings group={group} show={show} />}
-          <Data isAdmin={isAdmin} show={show} />
+          <Data group={group} isAdmin={isAdmin} show={show} />
         </div>
       </div>
       {open && <OpenSheet name={open} group={group} isAdmin={isAdmin} show={show} />}
@@ -80,21 +84,26 @@ function Members({ group, isAdmin, show }: { group: Group; isAdmin: boolean } & 
 
 function Settings({ group, show }: { group: Group } & Show) {
   const g = useT().group;
+  const f = useFormat();
+  const people = usePeople();
   const zone = group.effective_timezone.replace(/_/g, ' ');
+  const usual = group.default_split;
   return (
     <SettingGroup title={g.settings}>
       <SettingRow icon={<HomeIcon />} title={g.rename} value={group.name} onOpen={() => show('name')} />
       <SettingRow icon={<GlobeIcon />} title={g.timezone} value={group.timezone ? zone : g.timezoneDefault(zone)} onOpen={() => show('timezone')} />
       <SettingRow icon={<ReceiptIcon />} title={g.currency} value={group.currency} onOpen={() => show('currency')} />
+      <SettingRow icon={<SlidersIcon />} title={g.usual} value={!usual ? g.usualEqual : usual.applies ? sayUsual(usual, people.name, f) : g.usualOutdated} onOpen={() => show('usual')} />
       <SettingRow icon={<ScaleIcon />} title={g.simplify} value={group.simplify ? g.simplifyOn : g.simplifyOff} onOpen={() => show('simplify')} />
     </SettingGroup>
   );
 }
 
-function Data({ isAdmin, show }: { isAdmin: boolean } & Show) {
+function Data({ group, isAdmin, show }: { group: Group; isAdmin: boolean } & Show) {
   const g = useT().group;
   return (
     <SettingGroup title={g.data}>
+      {isAdmin && !group.currency_locked && <SettingRow icon={<SyncIcon />} title={g.importing} value={g.importingShort} to={`/g/${group.id}/import`} />}
       <SettingRow icon={<DownloadIcon />} title={g.exportJson} value={g.dataShort} onOpen={() => show('data')} />
       <SettingRow icon={<LogoutIcon />} title={g.leaveTitle} danger onOpen={() => show('leave')} />
       {isAdmin && <SettingRow icon={<TrashIcon />} title={g.deleteTitle} danger onOpen={() => show('delete')} />}
@@ -146,7 +155,7 @@ function OpenSheet({ name, group, isAdmin, show }: OpenSheetProps) {
   if (!isAdmin) return null;
   switch (kind) {
     case 'invite':
-      return sheet(g.members, g.inviteTitle, <LinkCreator path="/invites" label={g.inviteLink} />, { text: g.inviteHint, fields: true });
+      return sheet(g.members, g.inviteTitle, <InviteToGroup group={group} />, { text: g.groupLinkHint });
     case 'person':
       return sheet(g.members, g.addPersonTitle, <AddPerson onDone={close} />, { text: g.addPersonHint, fields: true });
     case 'name':
@@ -155,6 +164,8 @@ function OpenSheet({ name, group, isAdmin, show }: OpenSheetProps) {
       return sheet(g.timezone, g.timezoneTitle, <Timezone group={group} onDone={close} />, { text: g.timezoneHint });
     case 'currency':
       return sheet(g.settings, g.currencyTitle, <Currency group={group} onDone={close} />, { fields: true });
+    case 'usual':
+      return sheet(g.settings, g.usualTitle, <UsualSplit group={group} onDone={close} />, { text: g.usualHint, fields: true });
     case 'simplify':
       return sheet(g.settings, g.simplify, <Simplify group={group} />);
     case 'delete':

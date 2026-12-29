@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Avatar } from '../components/Avatar';
 import { Effect } from '../components/Effect';
 import { ChevronRightIcon, UsersIcon } from '../components/Icons';
 import { queryState } from '../components/queryState';
-import { SettingGroup, SettingRow } from '../components/SettingRow';
+import { SettingGroup } from '../components/SettingRow';
 import { Sheet } from '../components/Sheet';
 import { useFormat } from '../hooks/useFormat';
 import { useOverview } from '../hooks/useGroupData';
@@ -14,6 +14,7 @@ import { useOpenSheet } from '../hooks/useOpenSheet';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
 import { apiFetch, errorText } from '../lib/api';
+import { lastGroup } from '../lib/last-group';
 import { GROUP_CURRENCIES } from '../lib/split';
 import type { Group, Overview } from '../lib/types';
 
@@ -24,7 +25,10 @@ export function StartPage() {
   const { groups } = useSession();
   const [open, show] = useOpenSheet();
   const overview = useOverview();
-  if (groups.length === 0) return <FirstGroup />;
+  const last = lastGroup(groups);
+  if (!last) return <FirstGroup />;
+  // From the menu of the app's icon
+  if (open === 'add') return <Navigate to={`/g/${last.id}/new`} replace />;
   const waiting = queryState([overview], !!overview.data);
   return (
     <>
@@ -32,9 +36,7 @@ export function StartPage() {
       {waiting ?? (
         <>
           <Total totals={overview.data!.totals} />
-          {groups.length === 1
-            ? <Link className="button primary wide" to={`/g/${groups[0].id}/new`} viewTransition>{t.expenses.add}</Link>
-            : <button type="button" className="button primary wide" onClick={() => show('add')}>{t.expenses.add}</button>}
+          <Link className="button primary wide" to={`/g/${last.id}/new`} viewTransition>{t.expenses.add}</Link>
           <SettingGroup title={s.groups} action={<button type="button" className="button quiet small" onClick={() => show('group')}>{s.newGroup}</button>}>
             {overview.data!.groups.map((group) => (
               <li key={group.id}>
@@ -51,13 +53,6 @@ export function StartPage() {
         </>
       )}
       {open === 'group' && <Sheet name={s.newGroup} title={s.newGroupTitle} fields onClose={() => show(null)}><CreateGroup /></Sheet>}
-      {open === 'add' && (
-        <Sheet name={t.expenses.add} title={s.whichGroup} onClose={() => show(null)}>
-          <ul className="group">
-            {groups.map((group) => <SettingRow key={group.id} icon={<UsersIcon />} title={group.name} to={`/g/${group.id}/new`} />)}
-          </ul>
-        </Sheet>
-      )}
     </>
   );
 }

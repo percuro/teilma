@@ -1,14 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  MAIL_DIR,
-  OTHER_PASSWORD,
-  anonymousPage,
-  createGroup,
-  joinByInvite,
-  nextMail,
-  openSetting,
-  uniqueEmail,
-} from './helpers';
+import { anonymousPage, createGroup, joinByInvite, MAIL_DIR, nextMail, openSetting, OTHER_PASSWORD, unfold, uniqueEmail } from './helpers';
 
 // Needs an instance that writes its mails to a directory the tests can read
 test.skip(!MAIL_DIR, 'E2E_MAIL_DIR is not set');
@@ -55,6 +46,7 @@ test('invite into a group by e-mail', async ({ browser, page, request }) => {
   const email = uniqueEmail();
   await page.goto(`/g/${group.id}/settings`);
   const invite = await openSetting(page, /^Jemanden einladen/);
+  await unfold(invite, 'Link für eine Person');
   await invite.getByLabel('Auch per E-Mail schicken an (optional)').fill(email);
   await invite.getByRole('button', { name: 'Einladungslink erstellen' }).click();
   await expect(invite.getByText(`An ${email} geschickt,`)).toBeVisible();

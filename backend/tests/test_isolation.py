@@ -32,6 +32,15 @@ RECURRING = {
     "starts_on": "2026-12-01",
 }
 
+IMPORT = {
+    "source": "Splitwise",
+    "currency": "EUR",
+    "people": [{"name": "Mallory"}],
+    "entries": [
+        {"kind": "expense", "date": "2026-11-24", "title": "taken over", "payers": [[0, 100]], "shares": [[0, 100]]}
+    ],
+}
+
 # (method, path) -> (expected status for an outsider, request body)
 ROUTES = {
     ("GET", "/v1/groups/{group_id}"): (404, None),
@@ -81,6 +90,10 @@ OBJECT_ROUTES = {
 # Routes of a group without an object's ID: an outsider gets 404 for these as well
 GROUP_ROUTES = [
     ("POST", "/members", {"display_name": "x"}),
+    ("GET", "/link", None),
+    ("POST", "/link", None),
+    ("DELETE", "/link", None),
+    ("POST", "/import", IMPORT),
     ("GET", "/export.json", None),
     ("GET", "/export.csv?lang=de", None),
     ("GET", "/receipts.zip", None),
@@ -125,6 +138,8 @@ class IsolationTest(unittest.TestCase):
         group = self.bert.post(f"{self.base}/members", json={"display_name": "Emma"}).json()
         placeholder_id = next(m["user_id"] for m in group["members"] if m["placeholder"])
         self.bert.post(f"{self.base}/members/{placeholder_id}/invite")
+        # The link for everybody
+        self.assertEqual(self.bert.post(f"{self.base}/link").status_code, 201)
         # Bert paid for the three of them, with a photo; Carl owes him and will see his IBAN
         body = {
             "title": "Dinner",

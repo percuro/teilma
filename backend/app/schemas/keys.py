@@ -26,7 +26,8 @@ class KeyBalanceRead(BaseModel):
 
 
 class KeyExpenseWrite(BaseModel):
-    """Paid by the key's owner, divided equally among everyone in the group."""
+    """Paid by the key's owner, divided among everyone in the group as they usually do: equally,
+    if nothing else is set."""
 
     title: Title
     date: dt.date
@@ -47,7 +48,8 @@ class KeyExpenseRead(BaseModel):
 
 
 class KeyGroupExpenseWrite(KeyExpenseWrite):
-    """Divided equally; left out: paid by the key's owner, among everyone in the group."""
+    """Divided equally among the people named; left out: as the group usually does. Paid by the
+    key's owner, if nobody is named."""
 
     payer_id: int | None = None
     people: list[int] | None = Field(default=None, min_length=1, max_length=MAX_PEOPLE)
@@ -74,6 +76,8 @@ class KeyGroupRead(BaseModel):
     currency: str
     # In the group's time zone: the date of a new expense
     today: dt.date
+    # An expense without people named is not divided equally, but by the group's own percentages or shares
+    usual_split: bool
     # Everyone who is in the group now
     people: list[KeyGroupPersonRead]
 

@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { addExpense, addPerson, confirmDialog, createGroup, receiptPhoto } from './helpers';
+import { addExpense, addPerson, confirmDialog, createGroup, openMore, receiptPhoto } from './helpers';
 
 // offline.spec.ts covers reading without a connection; this covers what is entered then.
 
@@ -9,7 +9,7 @@ const entriesOf = async (request: APIRequestContext, groupId: number) =>
   ((await (await request.get(`/api/v1/groups/${groupId}/entries`)).json()) as { items: { title: string; total_cents: number; receipts: unknown[] }[] }).items;
 
 async function enter(page: Page, title: string, amount: string) {
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Ausgabe eintragen' }).click();
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Ausgabe eintragen' }).click();
   await page.getByLabel('Betrag', { exact: true }).fill(amount);
   await page.getByLabel('Wofür?').fill(title);
 }
@@ -34,6 +34,7 @@ test('an expense with a photo, entered without a connection, arrives once', asyn
 
   await context.setOffline(true);
   await enter(page, 'Almhütte', '34,80');
+  await openMore(page);
   await page.getByTestId('receipt-library').setInputFiles(picture);
   await expect(page.getByRole('button', { name: 'Beleg 1 groß ansehen' })).toBeVisible();
   await savedHere(page);

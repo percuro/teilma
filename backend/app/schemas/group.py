@@ -4,9 +4,28 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.schemas.auth import Email
+from app.schemas.entries import MAX_PEOPLE
 from app.services.money import GROUP_CURRENCIES
 
 GroupCurrency = Literal[GROUP_CURRENCIES]
+
+
+class DefaultShare(BaseModel):
+    user_id: int
+    # Hundredths of a percent or of a share; 0 = usually has no part in it
+    value: int = Field(ge=0, le=1_000_000)
+
+
+class DefaultSplit(BaseModel):
+    """How the group usually divides: what the form for a new expense starts with."""
+
+    method: Literal["percent", "shares"]
+    shares: list[DefaultShare] = Field(min_length=1, max_length=MAX_PEOPLE)
+
+
+class DefaultSplitRead(DefaultSplit):
+    # Exactly these people are in the group now. Otherwise expenses start divided equally
+    applies: bool
 
 
 class GroupCreate(BaseModel):
@@ -15,7 +34,8 @@ class GroupCreate(BaseModel):
 
 
 class GroupUpdate(BaseModel):
-    """Only the fields that are sent change; timezone null = the instance default."""
+    """Only the fields that are sent change; timezone null = the instance default, default_split
+    null = equally."""
 
     name: str | None = Field(default=None, min_length=1, max_length=80)
     timezone: str | None = Field(default=None, max_length=64)
@@ -23,6 +43,8 @@ class GroupUpdate(BaseModel):
     currency: GroupCurrency | None = None
     # As few payments as possible, instead of each debt by itself
     simplify: bool | None = None
+    # A value for everybody who is in the group
+    default_split: DefaultSplit | None = None
 
 
 class MemberRead(BaseModel):
@@ -56,6 +78,17 @@ class InviteCreate(BaseModel):
     email: Email | None = None
 
 
+class GroupLinkRead(BaseModel):
+    """The link everybody can join with; all null when there is none."""
+
+    # Also null when SECRETS_KEY changed since: the link still works, but only a new one can be shown
+    url: str | None
+    expires_at: datetime | None
+    # How many people joined with it, and how many can
+    uses: int | None
+    max_uses: int
+
+
 class GroupRead(BaseModel):
     id: int
     name: str
@@ -66,6 +99,8 @@ class GroupRead(BaseModel):
     # It has entries, so its currency stays
     currency_locked: bool
     simplify: bool
+    # null = equally
+    default_split: DefaultSplitRead | None
     my_role: str
     members: list[MemberRead]
 

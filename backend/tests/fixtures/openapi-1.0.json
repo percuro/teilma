@@ -1,0 +1,921 @@
+{
+  "components": {
+    "schemas": {
+      "ConnectExchange": {
+        "properties": {
+          "code": {
+            "pattern": "^[A-Za-z0-9_-]{16,128}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "code_verifier": {
+            "pattern": "^[A-Za-z0-9._~-]{43,128}$",
+            "title": "Code Verifier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "code_verifier"
+        ],
+        "title": "ConnectExchange",
+        "type": "object"
+      },
+      "ConnectInvitation": {
+        "description": "A one-time invitation; it goes to /connect in the fragment, as \"invite\".",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "title": "ConnectInvitation",
+        "type": "object"
+      },
+      "Connected": {
+        "properties": {
+          "account": {
+            "title": "Account",
+            "type": "string"
+          },
+          "scopes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "scopes",
+          "account"
+        ],
+        "title": "Connected",
+        "type": "object"
+      },
+      "CurrencyTotalRead": {
+        "description": "What is open for me over all groups of one currency.",
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "i_owe_cents": {
+            "title": "I Owe Cents",
+            "type": "integer"
+          },
+          "owed_to_me_cents": {
+            "title": "Owed To Me Cents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "owed_to_me_cents",
+          "i_owe_cents"
+        ],
+        "title": "CurrencyTotalRead",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "KeyBalanceRead": {
+        "description": "One line per currency, also when everything is settled; empty without any group.",
+        "properties": {
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/CurrencyTotalRead"
+            },
+            "title": "Totals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "totals"
+        ],
+        "title": "KeyBalanceRead",
+        "type": "object"
+      },
+      "KeyExpenseRead": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "group_name": {
+            "title": "Group Name",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "my_share_cents": {
+            "title": "My Share Cents",
+            "type": "integer"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "total_cents": {
+            "title": "Total Cents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "path",
+          "group_name",
+          "currency",
+          "total_cents",
+          "my_share_cents"
+        ],
+        "title": "KeyExpenseRead",
+        "type": "object"
+      },
+      "KeyExpenseWrite": {
+        "description": "Paid by the key's owner, divided among everyone in the group as they usually do: equally,\nif nothing else is set.",
+        "properties": {
+          "amount_cents": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000000000.0,
+            "title": "Amount Cents",
+            "type": "integer"
+          },
+          "category": {
+            "default": "other",
+            "enum": [
+              "groceries",
+              "eating_out",
+              "household",
+              "rent",
+              "utilities",
+              "transport",
+              "travel",
+              "leisure",
+              "children",
+              "health",
+              "gifts",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "date",
+          "amount_cents",
+          "currency"
+        ],
+        "title": "KeyExpenseWrite",
+        "type": "object"
+      },
+      "KeyGroupExpenseWrite": {
+        "description": "Divided equally among the people named; left out: as the group usually does. Paid by the\nkey's owner, if nobody is named.",
+        "properties": {
+          "amount_cents": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 1000000000000.0,
+            "title": "Amount Cents",
+            "type": "integer"
+          },
+          "category": {
+            "default": "other",
+            "enum": [
+              "groceries",
+              "eating_out",
+              "household",
+              "rent",
+              "utilities",
+              "transport",
+              "travel",
+              "leisure",
+              "children",
+              "health",
+              "gifts",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "currency": {
+            "maxLength": 3,
+            "minLength": 3,
+            "title": "Currency",
+            "type": "string"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "payer_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payer Id"
+          },
+          "people": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 50,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "People"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "date",
+          "amount_cents",
+          "currency"
+        ],
+        "title": "KeyGroupExpenseWrite",
+        "type": "object"
+      },
+      "KeyGroupPersonRead": {
+        "properties": {
+          "balance_cents": {
+            "title": "Balance Cents",
+            "type": "integer"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "me": {
+            "title": "Me",
+            "type": "boolean"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "me",
+          "balance_cents"
+        ],
+        "title": "KeyGroupPersonRead",
+        "type": "object"
+      },
+      "KeyGroupRead": {
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/KeyGroupPersonRead"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "usual_split": {
+            "title": "Usual Split",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "currency",
+          "today",
+          "usual_split",
+          "people"
+        ],
+        "title": "KeyGroupRead",
+        "type": "object"
+      },
+      "KeyGroupsRead": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/KeyGroupRead"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonBalanceRead"
+            },
+            "title": "People",
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups",
+          "people"
+        ],
+        "title": "KeyGroupsRead",
+        "type": "object"
+      },
+      "KeyRead": {
+        "description": "What a key is for, so the other app can show it.",
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "scope": {
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "scope",
+          "display_name",
+          "group_id",
+          "group_name",
+          "currency",
+          "expires_at"
+        ],
+        "title": "KeyRead",
+        "type": "object"
+      },
+      "PersonBalanceRead": {
+        "description": "What is open between me and one other person, over all groups of one currency.",
+        "properties": {
+          "cents": {
+            "title": "Cents",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "group_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Group Ids",
+            "type": "array"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "currency",
+          "cents",
+          "group_ids"
+        ],
+        "title": "PersonBalanceRead",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "x-stability": "stable"
+      }
+    },
+    "/v1/connect/invitations": {
+      "post": {
+        "description": "A one-time invitation, into the group chosen while connecting or only to an account, valid for\nhalf an hour, for a person the overview is about to send to /connect. Needs the scope \"invite\".\n\nKey for other apps: scope `invite`.",
+        "operationId": "invite_v1_connect_invitations_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectInvitation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "invite"
+            ]
+          }
+        ],
+        "summary": "Invite",
+        "tags": [
+          "connect"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/connect/token": {
+      "delete": {
+        "description": "The key that asks ends itself, whatever it may do.\n\nKey for other apps: any.",
+        "operationId": "disconnect_v1_connect_token_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "apiKey": []
+          }
+        ],
+        "summary": "Disconnect",
+        "tags": [
+          "connect"
+        ],
+        "x-stability": "stable"
+      },
+      "post": {
+        "description": "The overview's server collects the key with the one-time code and the secret behind the\nchallenge. Without a session: the two are the proof.",
+        "operationId": "exchange_v1_connect_token_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectExchange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connected"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Exchange",
+        "tags": [
+          "connect"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/key": {
+      "get": {
+        "description": "What this key is for.\n\nKey for other apps: scope `balance` or `expenses`.",
+        "operationId": "show_key_v1_key_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "balance"
+            ]
+          },
+          {
+            "apiKey": [
+              "expenses"
+            ]
+          }
+        ],
+        "summary": "Show Key",
+        "tags": [
+          "keys"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/key/balance": {
+      "get": {
+        "description": "What the owner of the key gets and owes, over all their groups; no names, no entries.\n\nKey for other apps: scope `balance`.",
+        "operationId": "show_balance_v1_key_balance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyBalanceRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "balance"
+            ]
+          }
+        ],
+        "summary": "Show Balance",
+        "tags": [
+          "keys"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/key/expenses": {
+      "post": {
+        "description": "Enter an expense the owner paid, divided as the group usually does (equally, if nothing else\nis set). Send an Idempotency-Key: the same request sent again then does not enter it twice.\n\nKey for other apps: scope `expenses`.",
+        "operationId": "create_expense_v1_key_expenses_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyExpenseWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyExpenseRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "expenses"
+            ]
+          }
+        ],
+        "summary": "Create Expense",
+        "tags": [
+          "keys"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/key/groups": {
+      "get": {
+        "description": "For the connected overview: the owner's groups with their people and balances; no entries.\n\nKey for other apps: scope `groups`.",
+        "operationId": "show_groups_v1_key_groups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyGroupsRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "groups"
+            ]
+          }
+        ],
+        "summary": "Show Groups",
+        "tags": [
+          "keys"
+        ],
+        "x-stability": "stable"
+      }
+    },
+    "/v1/key/groups/{group_id}/expenses": {
+      "post": {
+        "description": "For the connected overview: an expense in one of the owner's groups, divided equally among\nthe people named; without any, as the group usually does.\n\nKey for other apps: scope `groups`.",
+        "operationId": "create_group_expense_v1_key_groups__group_id__expenses_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "group_id",
+            "required": true,
+            "schema": {
+              "title": "Group Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeyGroupExpenseWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KeyExpenseRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "apiKey": [
+              "groups"
+            ]
+          }
+        ],
+        "summary": "Create Group Expense",
+        "tags": [
+          "keys"
+        ],
+        "x-stability": "stable"
+      }
+    }
+  }
+}

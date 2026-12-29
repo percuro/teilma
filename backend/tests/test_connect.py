@@ -126,6 +126,42 @@ class ConnectTest(GroupSetupMixin, unittest.TestCase):
         only = self.call(key, "POST", path, json={**body, "people": [self.sam_id]}).json()
         self.assertEqual((only["total_cents"], only["my_share_cents"]), (2400, 0))
 
+    def test_without_people_it_divides_as_the_group_usually_does(self):
+        key = self.connected()["token"]
+        by_hand = self.alex.post(
+            "/v1/account/tokens", json={"label": "Script", "scopes": ["expenses"], "group_id": self.gid}
+        ).json()["token"]
+        body = {"title": "Pizza", "date": "2026-11-24", "amount_cents": 1000, "currency": "EUR"}
+        path = f"{GROUPS}/{self.gid}/expenses"
+
+        def usual() -> bool:
+            return self.call(key, "GET", GROUPS).json()["groups"][0]["usual_split"]
+
+        self.assertFalse(usual())
+        shares = [{"user_id": self.alex_id, "value": 7000}, {"user_id": self.sam_id, "value": 3000}]
+        self.assertEqual(
+            self.alex.patch(self.base, json={"default_split": {"method": "percent", "shares": shares}}).status_code, 200
+        )
+        self.assertTrue(usual())
+        for made in (
+            self.call(key, "POST", path, json=body),
+            self.call(by_hand, "POST", "/v1/key/expenses", json=body),
+        ):
+            self.assertEqual((made.status_code, made.json()["my_share_cents"]), (201, 700), made.text)
+        # Whoever says for whom, means equally
+        named = self.call(key, "POST", path, json={**body, "people": [self.alex_id, self.sam_id]}).json()
+        self.assertEqual(named["my_share_cents"], 500)
+        # Somebody who usually has no part in it is not in the expense at all
+        shares = [{"user_id": self.alex_id, "value": 0}, {"user_id": self.sam_id, "value": 100}]
+        self.alex.patch(self.base, json={"default_split": {"method": "shares", "shares": shares}})
+        made = self.call(key, "POST", path, json=body).json()
+        entry = self.alex.get(f"{self.base}/entries/{made['id']}").json()
+        self.assertEqual([(row["user_id"], row["total_cents"]) for row in entry["shares"]], [(self.sam_id, 1000)])
+        # With somebody new nobody said what holds: equally
+        self.alex.post(f"{self.base}/members", json={"display_name": "Lea"})
+        self.assertFalse(usual())
+        self.assertEqual(self.call(key, "POST", path, json={**body, "amount_cents": 900}).json()["my_share_cents"], 300)
+
     def test_only_own_groups_and_people_in_them(self):
         key = self.connected()["token"]
         foreign = self.sam.post("/v1/groups", json={"name": "Sam's group"}).json()

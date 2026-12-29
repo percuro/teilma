@@ -62,9 +62,9 @@ Cases in `backend/tests/fixtures/`:
 | `settle_cases.json` | Who pays whom |
 | `schedule_cases.json` | The dates of a recurring expense |
 | `rate_cases.json` | Which exchange rate counts |
-| `openapi-0.1.json` | The stable part of the API (see [api.md](api.md)); `tests/test_api_contract.py` compares against it |
+| `openapi-1.0.json` | The stable part of the API (see [api.md](api.md)); `tests/test_api_contract.py` compares against it |
 
-`python scripts/openapi_stable.py > tests/fixtures/openapi-0.1.json` writes the last one. It may be rewritten until 0.1.0 is published; after that it changes only when the API is changed on purpose in a major release.
+`python scripts/openapi_stable.py > tests/fixtures/openapi-1.0.json` writes the last one. It may be rewritten until 1.0.0 is published; after that it changes only when the API is changed on purpose in a major release.
 
 Database changes: edit the models in `app/models/`, then `../.venv/bin/alembic revision --autogenerate -m "…"` and review the generated file in `alembic/versions/`. `../.venv/bin/alembic check` says whether the migrations match the models.
 

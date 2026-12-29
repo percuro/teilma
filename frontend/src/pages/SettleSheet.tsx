@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { useFeedback } from '../components/feedback-context';
 import { queryState } from '../components/queryState';
 import { Sheet } from '../components/Sheet';
 import { useFormat } from '../hooks/useFormat';
-import { useGroupId } from '../hooks/useGroupData';
+import { useGroup, useGroupId } from '../hooks/useGroupData';
 import { usePayout } from '../hooks/usePayout';
 import { usePeople } from '../hooks/usePeople';
 import { useSession } from '../hooks/useSession';
 import { useT } from '../i18n';
 import { apiFetch } from '../lib/api';
 import { writeAmount } from '../lib/money';
+import { passOn } from '../lib/pass-on';
 import { decimalsOf } from '../lib/split';
 import type { PayTo, Transfer } from '../lib/types';
 
@@ -35,7 +37,7 @@ export function SettleSheet({ transfer, currency, onClose }: SettleSheetProps) {
   return (
     <Sheet name={paying ? s.title(people.fullName(to)) : s.titleOther(people.fullName(from), people.fullName(to))} title={amount} onClose={onClose}>
       {paying && (transfer.payout ? <HowToPay to={to} /> : <p>{s.noPayout(people.fullName(to))}</p>)}
-      {to === me.id && <OwnPayout />}
+      {to === me.id && <><Remind transfer={transfer} amount={amount} /><OwnPayout /></>}
       <section className="form">
         <p className="m-0">{paying ? s.afterwards : s.afterwardsOther}</p>
         <div className="button-row mt-0">
@@ -45,6 +47,23 @@ export function SettleSheet({ transfer, currency, onClose }: SettleSheetProps) {
       </section>
     </Sheet>
   );
+}
+
+/** A message to send on oneself: the app never asks anybody for money by itself. */
+function Remind({ transfer, amount }: { transfer: Transfer; amount: string }) {
+  const s = useT().settle;
+  const { toast } = useFeedback();
+  const people = usePeople();
+  const group = useGroup().data;
+  const from = people.member(transfer.from_user_id);
+  if (!group || !from || from.deleted) return null;
+  const words = s.reminder(from.display_name, group.name, amount);
+  // Without an account there is nothing to open
+  const text = from.placeholder || !from.active ? words : `${words} ${s.reminderLink} ${window.location.origin}/g/${group.id}/balances?open=${transfer.from_user_id}-${transfer.to_user_id}`;
+  const remind = async () => {
+    if ((await passOn(text)) === 'copied') toast(s.reminderCopied);
+  };
+  return <button type="button" className="button wide" onClick={() => void remind()}>{s.remind(from.display_name)}</button>;
 }
 
 /** Where the money goes: asked for only now, and kept nowhere on this device. */

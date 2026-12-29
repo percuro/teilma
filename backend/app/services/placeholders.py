@@ -3,7 +3,8 @@
 A placeholder is a row in ``users`` that cannot log in and belongs to exactly one group. A group
 admin adds them; the others enter expenses and payments for them like for any member.
 
-With a personal link (an Invite with placeholder_user_id) the person takes the place over:
+With a personal link (an Invite with placeholder_user_id), or by saying who they are after opening
+any other link into the group, the person takes the place over:
 a new account simply becomes the placeholder row; an existing account takes over its
 entries, balance and history in that group and the placeholder row disappears.
 """
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.models.audit import AuditEntry
 from app.models.entry import Entry, EntryPayer, EntryShare
-from app.models.group import Invite, Membership
+from app.models.group import Group, GroupLink, Invite, Membership
 from app.models.receipt import Receipt
 from app.models.recurring import RecurringExpense
 from app.models.user import User
@@ -50,6 +51,7 @@ def reassign(db: Session, group_id: int, old_user_id: int, new_user_id: int) -> 
         (Membership, Membership.user_id, Membership.group_id == group_id),
         (AuditEntry, AuditEntry.user_id, AuditEntry.group_id == group_id),
         (Invite, Invite.created_by, Invite.group_id == group_id),
+        (GroupLink, GroupLink.created_by, GroupLink.group_id == group_id),
         (Entry, Entry.created_by, Entry.group_id == group_id),
         (Entry, Entry.deleted_by, Entry.group_id == group_id),
         (EntryPayer, EntryPayer.user_id, EntryPayer.group_id == group_id),
@@ -63,9 +65,13 @@ def reassign(db: Session, group_id: int, old_user_id: int, new_user_id: int) -> 
         .where(AuditEntry.group_id == group_id, AuditEntry.entity == "member", AuditEntry.entity_id == old_user_id)
         .values(entity_id=new_user_id)
     )
-    # Ids inside stored documents: what recurring expenses enter next, and the history
-    for model, column in ((RecurringExpense, RecurringExpense.template), (AuditEntry, AuditEntry.diff_json)):
-        rows = db.execute(select(model.id, column).where(model.group_id == group_id, column.is_not(None))).all()
+    # Ids inside stored documents: the usual split, what recurring expenses enter next, the history
+    for model, column, scope in (
+        (Group, Group.default_split, Group.id == group_id),
+        (RecurringExpense, RecurringExpense.template, RecurringExpense.group_id == group_id),
+        (AuditEntry, AuditEntry.diff_json, AuditEntry.group_id == group_id),
+    ):
+        rows = db.execute(select(model.id, column).where(scope, column.is_not(None))).all()
         for row_id, text in rows:
             document = json.loads(text)
             changed = _renamed(document, old_user_id, new_user_id)

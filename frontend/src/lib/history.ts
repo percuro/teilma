@@ -99,7 +99,8 @@ export function tell(audit: AuditEntry, tools: Tools): Told {
     what: what ?? sayAboutGroup(audit, diff, tools),
     changes: audit.action === 'update' ? changesOf(diff, tools) : [],
     automatic: diff.recurring === true,
-    source: typeof diff.source === 'string' ? diff.source : null,
+    // Where a whole group was taken over from is said with it
+    source: typeof diff.source === 'string' && audit.action !== 'import' ? diff.source : null,
     entryId: about,
   };
 }
@@ -116,11 +117,14 @@ function sayAboutGroup(audit: AuditEntry, diff: Facts, { t, f, name }: Tools): s
     return h.memberChanged(person);
   }
   if (audit.entity === 'invite') return audit.action === 'delete' ? h.inviteGone : h.invited;
+  if (audit.entity === 'link') return audit.action === 'delete' ? h.linkGone : h.link;
+  if (audit.entity === 'group' && audit.action === 'import') return h.imported(String(diff.source), Number(diff.entries));
   if (audit.entity === 'group' && audit.action === 'update') {
     if (typeof diff.name === 'string') return h.renamed(diff.name);
     if (typeof diff.currency === 'string') return h.currency(f.currency(diff.currency));
     if (typeof diff.simplify === 'boolean') return diff.simplify ? h.simplified : h.direct;
     if ('timezone' in diff) return h.timezone;
+    if ('default_split' in diff) return h.usual;
   }
   return audit.entity === 'group' && audit.action === 'create' ? h.created : h.other;
 }

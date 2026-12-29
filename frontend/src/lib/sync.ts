@@ -8,7 +8,7 @@ export interface SyncOutcome {
   sent: number;
   refused: Draft[];
   refusedPhotos: { photo: QueuedPhoto; error: ApiError }[];
-  /** Groups with something new */
+  /** Groups with something new, or with something the server refused: then they are not what this device thought */
   groups: Set<number>;
 }
 
@@ -26,5 +26,6 @@ export async function syncAll(userId: number): Promise<SyncOutcome> {
   );
   const photos = await syncPhotos(userId);
   photos.sent.forEach((photo) => groups.add(photo.groupId));
+  failed.forEach((draft) => groups.add(draft.groupId));
   return { sent, refused: failed, refusedPhotos: photos.failed, groups };
 }

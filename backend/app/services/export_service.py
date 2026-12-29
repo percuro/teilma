@@ -48,6 +48,8 @@ def group_json(ctx: GroupContext) -> dict:
                 "timezone": group.timezone,
                 "currency": group.currency,
                 "simplify": group.simplify,
+                # How it usually divides (percent or shares, in hundredths); null = equally
+                "default_split": json.loads(group.default_split) if group.default_split else None,
             },
             "members": [
                 {

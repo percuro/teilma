@@ -8,6 +8,8 @@ A small, self-hosted app for sharing costs in a group: a flat, a trip, a round o
 
 - **Groups.** Each has one currency. People join by invitation link with their own account, or are members without an account whom others enter things for.
 - **Divided as it was.** Equally, by amounts, by percent or by shares; several people can have paid; with a category and photos of the receipt.
+- **Quick to enter:** the amount and what it was for; the rest is one sentence that you open when it is different this time. A group can say how it usually divides.
+- **One link for everybody:** whoever was already entered by name takes that place over. A group from Splitwise can be moved over with its CSV file.
 - **Balances** per group and across all groups, settled with as few payments as possible (can be turned off per group).
 - **Other currencies** at the reference rate of the European Central Bank or at your own; the rate stays with the expense.
 - **Recurring expenses** are entered on their day.
@@ -16,7 +18,7 @@ A small, self-hosted app for sharing costs in a group: a flat, a trip, a round o
 - **Nothing gets lost.** Everybody in a group may change and delete; all of it is in the history, and deleted entries can be restored.
 - Works on the phone as an app on the home screen, light and dark, in German and English.
 
-Left out on purpose: import from other services, reading receipts, single items of a bill, chat, statistics.
+Left out on purpose: a connection to a bank, reading receipts, single items of a bill, chat, statistics.
 
 ## Run it
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addExpense, addPayment, addPerson, confirmDialog, createGroup, joinByInvite, type Group } from './helpers';
+import { addExpense, addPayment, addPerson, confirmDialog, createGroup, joinByInvite, openDivision, openMore, type Group } from './helpers';
 
 test('an expense is changed, and the history says what stood there before', async ({ page, request }) => {
   const { group, me } = await createGroup(request);
@@ -10,6 +10,7 @@ test('an expense is changed, and the history says what stood there before', asyn
   await expect(page.getByRole('heading', { level: 1, name: 'Ausgabe ändern' })).toBeVisible();
   await expect(page.getByLabel('Betrag', { exact: true })).toHaveValue('40');
   await page.getByLabel('Betrag', { exact: true }).fill('42,60');
+  await openDivision(page);
   await page.getByRole('checkbox', { name: /^Jonas/ }).uncheck();
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Gespeichert' })).toBeVisible();
@@ -22,7 +23,7 @@ test('an expense is changed, and the history says what stood there before', asyn
   await expect(change).toContainText('€ 20,00 → nichts');
   await expect(history.getByRole('listitem')).toHaveCount(2);
 
-  await page.getByRole('navigation', { name: 'Bereiche' }).getByRole('link', { name: 'Verlauf' }).click();
+  await page.getByRole('navigation', { name: 'Seiten' }).getByRole('link', { name: 'Verlauf' }).click();
   await expect(page.getByRole('listitem').filter({ hasText: '„Einkauf“ eingetragen' })).toContainText('Du · ');
 });
 
@@ -34,6 +35,7 @@ test('two people change the same expense: nothing is overwritten unseen', async 
   const entry = await addExpense(request, group.id, me, [me, mikaId], { title: 'Tanken', amount_cents: 5000 });
   const edit = `/g/${group.id}/entries/${entry.id}/edit`;
   await page.goto(edit);
+  await openMore(page);
   await page.getByLabel('Notiz').fill('Volltanken in Linz');
 
   await mika.page.goto(edit);
@@ -48,6 +50,7 @@ test('two people change the same expense: nothing is overwritten unseen', async 
   await expect(page.getByLabel('Notiz')).toHaveValue('Volltanken in Linz');
   await page.getByRole('button', { name: 'Aktuellen Stand laden' }).click();
   await expect(page.getByLabel('Betrag', { exact: true })).toHaveValue('55');
+  await openMore(page);
   await page.getByLabel('Notiz').fill('Volltanken in Linz');
   await page.getByRole('button', { name: 'Speichern' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Tanken' })).toBeVisible();

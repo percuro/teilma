@@ -96,8 +96,8 @@ export function PaymentForm({ group, entry, reload, outdated }: PaymentFormProps
       <h1>{entry ? w.editTitle : w.title}</h1>
       {!entry && <p>{w.intro}</p>}
       <form className="form expense-form" onSubmit={submit} noValidate>
-        {choice(w.from, from, setFrom)}
-        {choice(w.to, to, setTo)}
+        {choice(w.from, from, (id) => { setFrom(id); if (id === to) setTo(from); })}
+        {choice(w.to, to, (id) => { setTo(id); if (id === from) setFrom(to); })}
         {tried && same && <p className="error m-0" role="alert">{w.samePerson}</p>}
         <AmountField id="field-amount" label={t.form.amount} value={amount} onChange={setAmount} currency={group.currency} error={tried ? missing : null} />
         <DateField value={date} zone={group.effective_timezone} onChange={setDate} />

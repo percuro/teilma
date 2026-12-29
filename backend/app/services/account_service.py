@@ -11,7 +11,7 @@ from app.config import get_oidc_settings
 from app.errors import AppError
 from app.models.api_token import ApiToken
 from app.models.audit import AuditEntry
-from app.models.group import ROLE_ADMIN, ROLE_MEMBER, Group, Invite, Membership
+from app.models.group import ROLE_ADMIN, ROLE_MEMBER, Group, GroupLink, Invite, Membership
 from app.models.idempotency import IdempotencyKey
 from app.models.invitation import Invitation
 from app.models.oidc_state import OidcLoginState
@@ -199,6 +199,7 @@ class AccountService:
         self.db.execute(update(Membership).where(Membership.user_id == user.id).values(active=False, role=ROLE_MEMBER))
         # Open links of this account stop working
         self.db.execute(delete(Invite).where(Invite.created_by == user.id, Invite.used_at.is_(None)))
+        self.db.execute(delete(GroupLink).where(GroupLink.created_by == user.id))
         self.db.execute(
             delete(Invitation).where(
                 or_(Invitation.target_user_id == user.id, Invitation.created_by_user_id == user.id),

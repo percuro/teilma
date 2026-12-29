@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type APIRequestContext, type Browser, type Page } from '@playwright/test';
+import { expect, type APIRequestContext, type Browser, type Locator, type Page } from '@playwright/test';
 
 /** The product name, from the same file the app is built with. */
 export const APP_NAME = (JSON.parse(readFileSync(join(import.meta.dirname, '../../brand.json'), 'utf8')) as { name: string }).name;
@@ -65,7 +65,7 @@ export async function joinByInvite(browser: Browser, request: APIRequestContext,
   await page.goto(invite.url);
   await fillAccount(page, name, username);
   await page.getByRole('button', { name: 'Zugang anlegen und beitreten' }).click();
-  await expect(page.getByRole('navigation', { name: 'Bereiche' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Seiten' })).toBeVisible();
   return { context, page, username };
 }
 
@@ -77,6 +77,18 @@ export async function confirmDialog(page: Page, button: string | RegExp) {
   await dialog.getByRole('button', { name: button }).click();
   await expect(dialog).toBeHidden();
 }
+
+/** Opens the second stage of a form, found by the words on it. */
+export async function unfold(scope: Page | Locator, words: string | RegExp) {
+  const summary = scope.locator('details.more-fields > summary').filter({ hasText: words });
+  await expect(summary).toBeVisible();
+  if (!(await summary.evaluate((element) => (element.parentElement as HTMLDetailsElement).open))) await summary.click();
+}
+
+/** Who paid an expense and how it is divided: one sentence as long as it is the usual. */
+export const openDivision = (page: Page) => unfold(page, /ha(t|st|ben) bezahlt/);
+/** Day, category, note and photos of an expense. */
+export const openMore = (page: Page) => unfold(page, /^Mehr(?!ere)/);
 
 /** The sheet that is open over the page: a setting, a person of the group. */
 export const sheet = (page: Page) => page.locator('dialog.sheet');

@@ -42,6 +42,12 @@ export interface Member {
   link_expires_at: string | null;
 }
 
+/** How a group usually divides: hundredths of a percent or of a share; 0 = usually no part */
+export interface DefaultSplit {
+  method: 'percent' | 'shares';
+  shares: { user_id: number; value: number }[];
+}
+
 export interface Group {
   id: number;
   name: string;
@@ -52,6 +58,8 @@ export interface Group {
   currency_locked: boolean;
   /** Settle up with as few payments as possible */
   simplify: boolean;
+  /** null: equally; it applies as long as exactly these people are in the group */
+  default_split: (DefaultSplit & { applies: boolean }) | null;
   today: string;
   my_role: 'admin' | 'member';
   members: Member[];
@@ -332,6 +340,14 @@ export interface GroupInviteCreated {
   email_sent: boolean;
 }
 
+/** The link of a group that several people can use; `url` null: it works, but cannot be shown again */
+export interface GroupLink {
+  url: string | null;
+  expires_at: string | null;
+  uses: number | null;
+  max_uses: number;
+}
+
 export interface InvitationRead {
   id: number;
   purpose: 'signup' | 'password_reset';
@@ -351,11 +367,21 @@ export interface RegistrationPending {
 
 export type InvitationKind = 'group' | 'signup' | 'password_reset' | 'verify_email' | 'registration';
 
+/** Somebody of the group without an account */
+export interface Place {
+  user_id: number;
+  name: string;
+}
+
 export interface InvitationInfo {
   kind: InvitationKind;
   group_name: string | null;
   /** group, personal link: the member without an account whose place the link takes over */
   member_name?: string | null;
+  /** group: whoever asks is in it already */
+  group_id?: number | null;
+  /** group, a link for everyone: the members without an account, one of which may be whoever asks */
+  places?: Place[];
   username: string | null;
   /** verify_email, registration: the address being confirmed */
   email: string | null;

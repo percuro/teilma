@@ -15,14 +15,16 @@ from app.schemas.audit import AuditPage
 from app.schemas.group import (
     GroupCreate,
     GroupDelete,
+    GroupLinkRead,
     GroupRead,
     GroupUpdate,
     InviteCreate,
     MemberUpdate,
     PlaceholderCreate,
 )
+from app.schemas.imports import Imported, ImportWrite
 from app.schemas.invitation import GroupInviteCreated
-from app.services import audit_service, export_service, group_service
+from app.services import audit_service, export_service, group_service, import_service
 from app.services.access import GroupContext, load_group_context
 from app.services.client_address import client_ip
 from app.services.invitation_service import InvitationService
@@ -128,6 +130,31 @@ def create_personal_invite(
     ctx.require_admin()
     placeholder = group_service.placeholder_of(ctx, user_id)
     return _invite(ctx, data, request, background, placeholder)
+
+
+@router.get("/{group_id}/link", response_model=GroupLinkRead)
+def read_link(ctx: GroupContext = Depends(require_member)):
+    """The link everybody can join with, for sharing it again (group admins only)."""
+    return group_service.read_link(ctx)
+
+
+@router.post("/{group_id}/link", response_model=GroupLinkRead, status_code=status.HTTP_201_CREATED)
+def create_link(ctx: GroupContext = Depends(require_member)):
+    """Makes the link; if there is one already, that one stops working."""
+    return group_service.create_link(ctx)
+
+
+@router.delete("/{group_id}/link", status_code=status.HTTP_204_NO_CONTENT)
+def withdraw_link(ctx: GroupContext = Depends(require_member)):
+    group_service.withdraw_link(ctx)
+
+
+@router.post("/{group_id}/import", response_model=Imported, status_code=status.HTTP_201_CREATED)
+def import_entries(
+    data: ImportWrite, ctx: GroupContext = Depends(require_member), today: date = Depends(get_group_today)
+):
+    """Takes over the entries of a Splitwise export, as long as the group has none (admins only)."""
+    return import_service.import_entries(ctx, data, today)
 
 
 @router.get("/{group_id}/export.json")

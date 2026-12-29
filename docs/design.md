@@ -26,9 +26,15 @@ A group has one currency, and every expense ends up in it. For an expense in ano
 
 A group's currency is fixed with the first entry. Balances of groups in different currencies stand side by side and are never added up: that sum would depend on the day.
 
+## One amount, one word, one sentence
+
+Most expenses are paid by whoever enters them and divided among everybody in the same way as always. So the form asks for the amount and what it was for; who paid and how it is divided is one sentence below (*You paid, equally for everyone*) that opens, and day, category, note and photos are another. A line says what holds there, so nothing is hidden, only folded; what differs from the usual stands open. A group that usually divides differently, two thirds and one third for example, sets that once. It holds for exactly the people it was set for: when somebody comes or leaves, expenses start equally again until an admin has said what holds now, instead of guessing.
+
 ## Few payments, or the direct ones
 
 By default the app suggests as few payments as possible. This can mean paying someone who never paid anything for you, which not everybody likes, so a group can switch it off; then everyone pays back those who paid for them. The balances are the same either way.
+
+For whoever asks why they owe something, the balances page lists the entries since they were last even, each with what it changed for them.
 
 ## Everyone may change everything
 
@@ -45,6 +51,14 @@ Whoever still owes or is owed something cannot leave or be removed, because then
 ## Members without an account
 
 A child, or a friend who does not want a login, is a member with a name and nothing else. Expenses and payments can be theirs, entered by the others. A personal link later turns that member into an account: the entries stay with them, nothing is copied.
+
+## One link for the group
+
+A link per person is safe but tedious for a shared flat or a trip with eight people. So an admin can make one link for the group and put it where everybody reads it. It is worth more than a personal one, so it is limited: seven days, fifty people, one at a time, withdrawn with one tap, and by itself when somebody who has an account is removed from the group. Whoever opens it and is already in the group by name only, chooses that name and takes over what was entered for them; a place that has an account can never be taken. Everybody who comes in this way stands in the history.
+
+## Coming from Splitwise
+
+A group that exists elsewhere does not start again without its past. The CSV file of a group from Splitwise is read in the browser and shown before anything is saved: who is who, how the balances come out, which rows cannot be taken over and why. The file says for each expense only what it changed for each person, not who paid and who took part, so that is what is taken over: the balances come out exactly as they were, the details of a single expense may differ. It only goes into a group without entries, all at once or not at all. Tricount has no such file.
 
 ## Recurring expenses
 
@@ -91,7 +105,7 @@ The token of a one-time link sits in the URL fragment (`/invite#<token>`), which
 
 ## What it does not do
 
-No import from other services, no reading of receipts, no splitting of single items on a bill, no chat, no ranking of who paid most. Each of these is useful to someone, and each makes the simple case harder.
+No reading of receipts, no connection to a bank, no splitting of single items on a bill, no chat, no ranking of who paid most. Each of these is useful to someone, and each makes the simple case harder.
 
 ## Accessibility
 
