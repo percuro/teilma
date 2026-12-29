@@ -25,6 +25,8 @@ class TokenRead(BaseModel):
     label: str
     group_id: int | None
     group_name: str | None
+    # The group a key with the scope "invite" lets people into
+    invite_group_name: str | None
     scopes: list[str]
     created_at: datetime
     last_used_at: datetime | None

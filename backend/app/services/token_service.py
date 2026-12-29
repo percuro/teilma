@@ -1,7 +1,7 @@
 """Keys for other apps: a bearer key that reads its owner's own balance ("balance"), or enters
 expenses in one group in its owner's name ("expenses"); nothing else. The key of the connected
 overview (connect_service) has "groups" as well: the owner's groups with their people and
-balances, and entering expenses in them.
+balances, and entering expenses in them; with "invite" it makes one-time links for new people.
 
 Deny by default: a key only reaches the routes in TOKEN_ROUTES, with one of the scopes given
 there. Entries, members, payment details, account, keys and administration are never reachable
@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from starlette.routing import compile_path
 
 from app.errors import AppError
-from app.models.api_token import SCOPE_BALANCE, SCOPE_EXPENSES, SCOPE_GROUPS, SCOPES, ApiToken
+from app.models.api_token import SCOPE_BALANCE, SCOPE_EXPENSES, SCOPE_GROUPS, SCOPE_INVITE, SCOPES, ApiToken
 from app.models.user import User
 from app.services import security_log
 from app.services.access import load_group_context
@@ -44,6 +44,8 @@ TOKEN_ROUTES: dict[tuple[str, str], tuple[str, ...]] = {
     ("POST", "/v1/key/expenses"): (SCOPE_EXPENSES,),
     ("GET", "/v1/key/groups"): (SCOPE_GROUPS,),
     ("POST", "/v1/key/groups/{group_id}/expenses"): (SCOPE_GROUPS,),
+    # Only as long as the key's owner may invite here themselves (connect_service.invite)
+    ("POST", "/v1/connect/invitations"): (SCOPE_INVITE,),
     # A key can end itself: the overview does it when the person disconnects there
     ("DELETE", "/v1/connect/token"): (ANY_SCOPE,),
 }
@@ -80,6 +82,7 @@ def token_read(token: ApiToken) -> dict:
         "label": token.label,
         "group_id": token.group_id,
         "group_name": token.group.name if token.group else None,
+        "invite_group_name": token.invite_group.name if token.invite_group else None,
         # What an older version does not know (after going back to it) is left out
         "scopes": [scope for scope in SCOPES if scope in token.scope_set],
         "created_at": token.created_at,
@@ -166,7 +169,13 @@ def check_new(db: Session, user: User) -> None:
 
 
 def create(
-    db: Session, user: User, label: str, group_id: int | None, scopes: list[str], expires_in_days: int | None
+    db: Session,
+    user: User,
+    label: str,
+    group_id: int | None,
+    scopes: list[str],
+    expires_in_days: int | None,
+    invite_group_id: int | None = None,
 ) -> dict:
     if group_id is not None:
         load_group_context(db, user, group_id)  # 404 unless they are a member
@@ -176,6 +185,7 @@ def create(
     token = ApiToken(
         user_id=user.id,
         group_id=group_id,
+        invite_group_id=invite_group_id,
         label=label.strip(),
         token_hash=hash_token(raw),
         scopes=",".join(scopes),

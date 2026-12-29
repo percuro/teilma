@@ -1,6 +1,6 @@
 # Keys for other apps
 
-Another app can work with a key instead of a login: a start page such as vorzimma shows what you owe and are owed, or a budget app enters an expense you share with others. A key does one of these two things and nothing else. It cannot log in, see entries, people or payment details, change a group or create other keys. vorzimma does not need a key copied over: it can be [connected](#connecting-vorzimma), and then also sees the groups.
+Another app can work with a key instead of a login: a start page such as vorzimma shows what you owe and are owed, or a budget app enters an expense you share with others. A key does one of these two things and nothing else. It cannot log in, see entries, people or payment details, change a group or create other keys. vorzimma does not need a key copied over: it can be [connected](#connecting-vorzimma), and then also sees the groups and, if an admin allowed that, [lets others in](#inviting-somebody-from-there).
 
 ## Creating a key
 
@@ -86,6 +86,22 @@ A wrong secret uses the code up. Scopes this version does not know are left out,
 
 `groups` is made for vorzimma, which keeps up with it: `GET /api/v1/key/groups` and `POST /api/v1/key/groups/{group_id}/expenses` (as above, and optionally `payer_id` and `people`) are not part of the stable API. For a script, create a key by hand.
 
+### Inviting somebody from there
+
+From 1.0.0-rc.1. An admin can let vorzimma bring others here: then one invitation, made there, is enough for all the apps of the household.
+
+1. vorzimma also asks for `invite`. teilma says so in words, and only to somebody who is admin of a group or of the instance; for everybody else the scope is left out of the answer. The admin chooses where the invited people get in: into one of the groups they manage or, as an admin of the instance, only to an account without a group. A key made by hand never has it.
+2. When the invited person gets to teilma, vorzimma's server fetches a one-time link for them with the admin's key. It is valid for half an hour:
+
+```sh
+curl -X POST https://split.example.org/api/v1/connect/invitations -H "Authorization: Bearer ak_…"
+# 201 {"token": "…", "expires_at": "2026-12-29T10:30:00"}
+```
+
+3. It opens `/connect` for them as above, with `&invite=<token>` and, if it likes, `&name=…&username=…` as suggestions. teilma shows one page: which group, what vorzimma may do, and one button that makes the account (with the login provider or a password), joins and connects. Somebody with an account joins with that one.
+
+The link does not take the place of a member without an account: for that, an admin of the group makes a personal link there. At most 20 links a day for each key. It stops working as soon as the owner of the key is no admin of the group (or, without a group, of the instance) any more, or the key is revoked. When the group is deleted, the key goes on for an account without a group, if its owner is an admin of the instance. What it made stands in the security log.
+
 ## Stability
 
 `GET /health` and everything under `/api/v1/key` except `/api/v1/key/groups` are stable: fields are only added, never removed or changed, and a test compares them with the first release on every change. Everything else under `/api/v1` serves the web app and may change in any release; a key cannot reach it, except for what [connecting](#connecting-vorzimma) uses.
@@ -100,6 +116,8 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 401 | `token_invalid` | Unknown, revoked or expired key, or the account is deactivated |
 | 403 | `token_not_allowed` | A key cannot use this address |
 | 403 | `token_missing_scope` | The key is for something else (`params.scope`) |
+| 403 | `admin_only` | Only an admin of the group can invite into it: the owner of the key is none (any more) |
+| 403 | `instance_admin_only` | The key invites into no group, and its owner is no admin of the instance (any more) |
 | 404 | `connect_off` | `VORZIMMA_URL` is not set |
 | 422 | `connect_nothing_known` | None of the scopes asked for exists here |
 | 404 | `group_not_found` | The person is not (any more) in the group of the key |
@@ -108,6 +126,6 @@ Errors come as `{"detail": {"code": "…", "params": {…}, "message": "…"}}`.
 | 422 | `rate_unknown` | There is no reference rate for this currency and day; enter the expense in the app |
 | 422 | `amount_too_small` | The amount is less than a cent in the group's currency |
 | 422 | `too_many_people` | More people in the group than an expense can be divided among |
-| 429 | `too_many_attempts` | Too many wrong keys from this address (valid ones go on); wait a quarter of an hour |
+| 429 | `too_many_attempts` | Too many wrong keys from this address (valid ones go on): wait a quarter of an hour. With `POST /connect/invitations`: 20 links in a day |
 
 A field that is missing or not allowed gives the status 422 with a list of the fields in `detail`.

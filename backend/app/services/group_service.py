@@ -2,7 +2,7 @@ import secrets
 from datetime import date, timedelta
 
 from fastapi import status
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.config import get_default_timezone_name, get_invite_expiry_days, get_public_url, is_valid_timezone
@@ -217,7 +217,12 @@ def placeholder_of(ctx: GroupContext, user_id: int) -> User:
     return membership.user
 
 
-def create_invite(ctx: GroupContext, placeholder_user_id: int | None = None, email: str | None = None) -> dict:
+def create_invite(
+    ctx: GroupContext,
+    placeholder_user_id: int | None = None,
+    email: str | None = None,
+    valid_for: timedelta | None = None,
+) -> dict:
     """One-time link into the group: PUBLIC_URL/invite#<token> (the token never reaches server logs).
 
     With placeholder_user_id it is a personal link: whoever uses it becomes that member.
@@ -230,7 +235,7 @@ def create_invite(ctx: GroupContext, placeholder_user_id: int | None = None, ema
             delete(Invite).where(Invite.placeholder_user_id == placeholder_user_id, Invite.used_at.is_(None))
         )
     token = secrets.token_urlsafe(32)
-    expires_at = utcnow() + timedelta(days=get_invite_expiry_days())
+    expires_at = utcnow() + (valid_for or timedelta(days=get_invite_expiry_days()))
     invite = Invite(
         group_id=ctx.group.id,
         token_hash=AuthService.hash_token(token),
@@ -243,7 +248,7 @@ def create_invite(ctx: GroupContext, placeholder_user_id: int | None = None, ema
     ctx.db.flush()
     record(ctx, "invite", invite.id, "create", {"member": placeholder_user_id} if placeholder_user_id else None)
     ctx.db.commit()
-    return {"url": f"{get_public_url()}/invite#{token}", "expires_at": expires_at}
+    return {"url": f"{get_public_url()}/invite#{token}", "token": token, "expires_at": expires_at}
 
 
 def delete_group_data(db: Session, group_id: int) -> None:
@@ -256,6 +261,8 @@ def delete_group_data(db: Session, group_id: int) -> None:
     member_ids = list(db.scalars(select(Membership.user_id).where(Membership.group_id == group_id)))
     # Keys that enter expenses reach only this group
     db.execute(delete(ApiToken).where(ApiToken.group_id == group_id))
+    # …the overview's key reaches all of its owner's, and only stops letting people into this one
+    db.execute(update(ApiToken).where(ApiToken.invite_group_id == group_id).values(invite_group_id=None))
     db.execute(delete(Receipt).where(Receipt.group_id == group_id))
     receipt_store.remove_after_commit(db, group_id=group_id)
     db.execute(delete(EntryPayer).where(EntryPayer.group_id == group_id))

@@ -421,8 +421,10 @@ export interface ApiKey {
   /** null: for all groups of the account */
   group_id: number | null;
   group_name: string | null;
-  // `groups` only by connecting the overview
-  scopes: ('balance' | 'expenses' | 'groups')[];
+  /** Where a key with `invite` lets people in; null: only to an account */
+  invite_group_name: string | null;
+  // `groups` and `invite` only by connecting the overview
+  scopes: ('balance' | 'expenses' | 'groups' | 'invite')[];
   created_at: string;
   last_used_at: string | null;
   expires_at: string | null;

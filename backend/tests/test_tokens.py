@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.models.api_token import ApiToken
 from app.services.auth_service import utcnow
-from app.services.token_service import ANY_SCOPE, TOKEN_ROUTES, token_rate_limiter
+from app.services.token_service import TOKEN_ROUTES, token_rate_limiter
 from tests.support import PASSWORD, GroupSetupMixin, code
 
 EXPENSE = {"title": "Groceries", "date": "2026-11-24", "amount_cents": 1001, "currency": "EUR"}
@@ -180,7 +180,8 @@ class TokenTest(GroupSetupMixin, unittest.TestCase):
 
     def test_a_session_is_not_a_key(self):
         for method, template in sorted(TOKEN_ROUTES):
-            if TOKEN_ROUTES[method, template] == (ANY_SCOPE,):
+            # The addresses of a connection say so in their own words (tests/test_connect.py)
+            if template.startswith("/v1/connect/"):
                 continue
             path = template.replace("{group_id}", str(self.gid))
             response = self.alex.request(method, path, json=EXPENSE if method == "POST" else None)

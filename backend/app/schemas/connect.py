@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -13,6 +14,8 @@ class ConnectConfirm(BaseModel):
     # PKCE with S256 (RFC 7636): only who knows the secret behind it can use the code
     code_challenge: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")]
     scopes: list[Annotated[str, StringConstraints(min_length=1, max_length=20)]] = Field(min_length=1, max_length=10)
+    # Only for the scope "invite": the group it lets people into, left out for just an account here
+    group_id: int | None = None
 
 
 class ConnectConfirmed(BaseModel):
@@ -31,3 +34,10 @@ class Connected(BaseModel):
     scopes: list[str]
     # The person's name here, for "connected as …"
     account: str
+
+
+class ConnectInvitation(BaseModel):
+    """A one-time invitation; it goes to /connect in the fragment, as "invite"."""
+
+    token: str
+    expires_at: datetime

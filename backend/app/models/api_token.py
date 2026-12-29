@@ -14,7 +14,10 @@ SCOPE_EXPENSES = "expenses"
 # The owner's groups with their people and balances, and entering expenses in each of them. Not
 # offered for keys made by hand: only the overview gets it, by connecting (connect_service)
 SCOPE_GROUPS = "groups"
-SCOPES = (SCOPE_BALANCE, SCOPE_EXPENSES, SCOPE_GROUPS)
+# Making a one-time link for somebody the overview invites (connect_service.invite). Also only for a
+# connection, and only from somebody who may invite here themselves
+SCOPE_INVITE = "invite"
+SCOPES = (SCOPE_BALANCE, SCOPE_EXPENSES, SCOPE_GROUPS, SCOPE_INVITE)
 
 
 class ApiToken(Base):
@@ -27,6 +30,9 @@ class ApiToken(Base):
     # The one group an "expenses" key reaches; leaving the group makes the key useless.
     # NULL for every other key
     group_id: Mapped[int | None] = mapped_column(ForeignKey("groups.id", ondelete="CASCADE"), nullable=True, index=True)
+    # The group an "invite" key lets people into, NULL: only to an account of their own. Not in
+    # group_id, which ends the key with the group: this one reads all groups of its owner and stays
+    invite_group_id: Mapped[int | None] = mapped_column(ForeignKey("groups.id", ondelete="SET NULL"), nullable=True)
     label: Mapped[str] = mapped_column(String(80), nullable=False)
     token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
     # Comma-separated
@@ -38,7 +44,8 @@ class ApiToken(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     user: Mapped[User] = relationship()
-    group: Mapped[Group | None] = relationship()
+    group: Mapped[Group | None] = relationship(foreign_keys=[group_id])
+    invite_group: Mapped[Group | None] = relationship(foreign_keys=[invite_group_id])
 
     @property
     def scope_set(self) -> frozenset[str]:

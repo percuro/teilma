@@ -14,6 +14,13 @@ What keeps this narrow:
 - Only CONNECT_SCOPES can be asked for. What this version does not know is left out, so a newer
   overview still connects, with less.
 
+Inviting: with the scope "invite" the overview's server can make a one-time link, for somebody it
+invited itself and at the moment they come (docs/api.md). It hands the link over in the fragment of
+/connect, and the page there makes the account and connects in one go. The link leads into the one
+group its owner chose while connecting, or only to an account; giving that needs the right to
+invite there, and it ends when the right does. It makes ordinary members only, is good for half an
+hour and for one person.
+
 Codes are kept in memory, hashed: exactly one process runs (SQLite), and after a restart the
 person confirms again.
 """
@@ -22,6 +29,7 @@ import base64
 import hashlib
 import secrets
 from dataclasses import dataclass
+from datetime import timedelta
 from threading import Lock
 from time import monotonic
 from urllib.parse import urlencode, urlsplit
@@ -31,18 +39,28 @@ from sqlalchemy.orm import Session
 
 from app.config import get_vorzimma_url
 from app.errors import AppError
-from app.models.api_token import SCOPE_BALANCE, SCOPE_GROUPS
+from app.models.api_token import SCOPE_BALANCE, SCOPE_GROUPS, SCOPE_INVITE, ApiToken
 from app.models.user import User
 from app.schemas.connect import ConnectConfirm
-from app.services import security_log, token_service
+from app.services import group_service, security_log, token_service
+from app.services.access import load_group_context
 from app.services.client_address import client_ip
+from app.services.invitation_service import InvitationService
+from app.services.login_rate_limiter import LoginRateLimiter
 from app.services.token_service import token_rate_limiter
 
-CONNECT_SCOPES = (SCOPE_BALANCE, SCOPE_GROUPS)
+CONNECT_SCOPES = (SCOPE_BALANCE, SCOPE_GROUPS, SCOPE_INVITE)
 # The page of the overview that takes the code
 RETURN_PATH = "/connected"
 CODE_SECONDS = 120
 CODES_PER_ACCOUNT = 5
+# Made when the person is on their way here, so it need not last
+INVITATION_FOR = timedelta(minutes=30)
+INVITATIONS_PER_DAY = 20
+# Counts every invitation of a key, not only failures
+invitation_limiter = LoginRateLimiter(
+    "connect_invite", window_seconds=24 * 60 * 60, account_limit=INVITATIONS_PER_DAY, ip_limit=10**9
+)
 
 
 @dataclass(frozen=True)
@@ -51,6 +69,8 @@ class Grant:
     scopes: tuple[str, ...]
     challenge: str
     expires: float
+    # Where "invite" leads
+    invite_group_id: int | None = None
 
 
 class Grants:
@@ -96,10 +116,23 @@ def challenge_of(verifier: str) -> str:
     return base64.urlsafe_b64encode(hashlib.sha256(verifier.encode("ascii")).digest()).rstrip(b"=").decode("ascii")
 
 
+def may_invite(db: Session, user: User, group_id: int | None) -> bool:
+    """Into a group: its admins. Without one, only to an account here: the instance's admins."""
+    if group_id is None:
+        return user.is_admin
+    try:
+        return load_group_context(db, user, group_id).is_admin
+    except AppError:
+        return False
+
+
 def confirm(db: Session, user: User, data: ConnectConfirm) -> str:
     """The address the browser goes back to, with a code for the key the person agreed to."""
     home = _home()
     scopes = tuple(scope for scope in CONNECT_SCOPES if scope in data.scopes)
+    # Left out like a scope nobody knows: the overview sees what it got
+    if SCOPE_INVITE in scopes and not may_invite(db, user, data.group_id):
+        scopes = tuple(scope for scope in scopes if scope != SCOPE_INVITE)
     if not scopes:
         raise AppError(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "connect_nothing_known", "Nothing asked for is known here"
@@ -107,7 +140,8 @@ def confirm(db: Session, user: User, data: ConnectConfirm) -> str:
     # Said here, where the person can do something about it, not only when the code is used
     token_service.check_new(db, user)
     code = secrets.token_urlsafe(32)
-    grants.add(code, Grant(user.id, scopes, data.code_challenge, monotonic() + CODE_SECONDS))
+    invite_group_id = data.group_id if SCOPE_INVITE in scopes else None
+    grants.add(code, Grant(user.id, scopes, data.code_challenge, monotonic() + CODE_SECONDS, invite_group_id))
     return f"{home}{RETURN_PATH}#{urlencode({'code': code, 'state': data.state})}"
 
 
@@ -126,5 +160,29 @@ def exchange(db: Session, request: Request, code: str, verifier: str) -> dict:
         db.commit()
         raise AppError(status.HTTP_400_BAD_REQUEST, "connect_code_invalid", "The code is wrong, used or expired")
     label = urlsplit(home).netloc[:80]
-    created = token_service.create(db, user, label, None, list(grant.scopes), None)
+    created = token_service.create(
+        db, user, label, None, list(grant.scopes), None, invite_group_id=grant.invite_group_id
+    )
     return {"token": created["token"], "scopes": created["scopes"], "account": user.display_name}
+
+
+def invite(db: Session, request: Request, key: ApiToken) -> dict:
+    """A one-time link into the group the key's owner chose, or to an account here. Whether they may
+    still invite is asked anew each time: who is no longer an admin cannot let anybody in through an
+    old key either."""
+    group = None
+    if key.invite_group_id is not None:
+        group = load_group_context(db, key.user, key.invite_group_id)
+        group.require_admin()
+    elif not key.user.is_admin:
+        raise AppError(status.HTTP_403_FORBIDDEN, "instance_admin_only", "Only admins of this instance can do this")
+    counted = f"key-{key.id}"
+    invitation_limiter.check(counted, "-")
+    if group is not None:
+        created = group_service.create_invite(group, valid_for=INVITATION_FOR)
+        token, expires_at = created["token"], created["expires_at"]
+    else:
+        token, expires_at = InvitationService(db).create_for_connection(key.user, key.label, INVITATION_FOR)
+    security_log.count_failure(db, invitation_limiter, counted, request, ip_key="-", target=key.user)
+    security_log.record(db, "token.invited", actor=key.user, target=key.user, label=key.label)
+    return {"token": token, "expires_at": expires_at}

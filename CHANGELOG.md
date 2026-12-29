@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.1 (unreleased)
+
+- **One invitation for all apps:** an admin who connects vorzimma can let it invite others here, into a group they choose while connecting, or only to an account. Whoever gets an invitation in vorzimma then comes to a single page here: it says which group it is and what vorzimma may do, makes the account and connects, in one go. Before, that was a link of its own, an account and connecting, one after the other. See [docs/api.md](docs/api.md#inviting-somebody-from-there).
+- **An invitation with an account that is there:** opened with the login provider, a link into a group no longer says that this login already belongs to an account; it joins with that account.
+- After logging in with the provider, the page that was asked for opens, not always the overview.
+- One migration (`0002`): keys can carry the group they invite into. Going back to 0.1.0 needs the backup from before the update.
+
 ## 0.1.0-rc.2 (2026-12-28)
 
 - **Connected with a tap:** with `VORZIMMA_URL` set, vorzimma, the household's overview, needs no key copied over. It opens teilma, teilma says in words what vorzimma may do, and after *Connect* it goes back. Connected like this, vorzimma shows the balance per person and enters expenses in the groups of the person; it cannot change or delete any. The connection is listed in the profile under the keys for other apps and can be ended there or in vorzimma; see [docs/api.md](docs/api.md#connecting-vorzimma).

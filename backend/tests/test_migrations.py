@@ -30,6 +30,27 @@ class MigrationTest(unittest.TestCase):
         alembic(self.path, "upgrade", "head")
         self.assertEqual(self.tables() - {"alembic_version"}, set(Base.metadata.tables))
 
+    def test_keys_made_before_survive_both_ways(self):
+        alembic(self.path, "upgrade", "0001")
+        connection = sqlite3.connect(self.path)
+        with connection:
+            connection.execute(
+                "INSERT INTO users (id, username, display_name, password_hash, role, is_active) "
+                "VALUES (1, 'alex', 'Alex', '-', 'admin', 1)"
+            )
+            connection.execute(
+                "INSERT INTO api_tokens (id, user_id, label, token_hash, scopes) "
+                "VALUES (7, 1, 'Start page', 'hash', 'balance,groups')"
+            )
+        connection.close()
+        rows = "SELECT id, user_id, group_id, label, token_hash, scopes FROM api_tokens"
+        before = self.query(rows)
+        alembic(self.path, "upgrade", "head")
+        self.assertEqual(self.query(rows), before)
+        self.assertEqual(self.query("SELECT invite_group_id FROM api_tokens"), [(None,)])
+        alembic(self.path, "downgrade", "0001")
+        self.assertEqual(self.query(rows), before)
+
     def test_downgrade_removes_everything(self):
         alembic(self.path, "upgrade", "head")
         alembic(self.path, "downgrade", "base")

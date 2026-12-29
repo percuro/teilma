@@ -62,7 +62,7 @@ class ApiContractTest(unittest.TestCase):
     def test_a_key_reaches_only_stable_routes_and_what_a_connection_uses(self):
         self.assertEqual(set(TOKEN_ROUTES) - KEY_READABLE_INTERNAL, STABLE_ROUTES - {("GET", "/health")})
         internal = {scope for route in KEY_READABLE_INTERNAL for scope in TOKEN_ROUTES[route]}
-        self.assertEqual(internal, {"groups", "any"})
+        self.assertEqual(internal, {"groups", "invite", "any"})
 
     def test_the_stable_schema_has_only_stable_operations_and_their_components(self):
         schema = current()

@@ -48,7 +48,7 @@ export function ApiKeys() {
                 <span className="title">{key.label}</span>
                 <span className="meta">
                   {[
-                    key.scopes.map((scope) => k.scopes[scope] ?? scope).join(', '),
+                    key.scopes.map((scope) => (scope === 'invite' && key.invite_group_name ? k.invites(key.invite_group_name) : k.scopes[scope] ?? scope)).join(', '),
                     key.group_id === null ? k.allGroups : key.group_name,
                     k.created(f.date(key.created_at)),
                     key.last_used_at ? k.lastUsed(f.date(key.last_used_at)) : k.neverUsed,
