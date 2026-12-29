@@ -88,7 +88,7 @@ With `groups`, vorzimma uses `GET /api/v1/key/groups` and `POST /api/v1/key/grou
 
 ### Inviting somebody from there
 
-From 1.0.0-rc.1. An admin can let vorzimma bring others here: then one invitation, made there, is enough for all the apps of the household.
+From 1.0.0. An admin can let vorzimma bring others here: then one invitation, made there, is enough for all the apps of the household.
 
 1. vorzimma also asks for `invite`. teilma says so in words, and only to somebody who is admin of a group or of the instance; for everybody else the scope is left out of the answer. The admin chooses where the invited people get in: into one of the groups they manage or, as an admin of the instance, only to an account without a group. A key made by hand never has it.
 2. When the invited person gets to teilma, vorzimma's server fetches a one-time link for them with the admin's key. It is valid for half an hour:

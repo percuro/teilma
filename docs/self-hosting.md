@@ -97,13 +97,12 @@ Forward everything to port 8000 and pass `Host`, `X-Forwarded-For` and `X-Forwar
 
 ```bash
 docker compose exec -T app python -m app.cli.dump_sql > backup-$(date +%F).sql   # backup first
-# raise the version of the image in compose.yaml, then:
 docker compose pull
 docker compose up -d
 docker compose logs --tail=50 app
 ```
 
-Database migrations run automatically when the container starts. Up to 1.0.0 there are only pre-releases, and `compose.yaml` names one of them exactly: nothing changes until you raise it. From 1.0.0 on, the tag `:1` follows all 1.x releases, and [what you can build on](api.md#stability) stays until 2.0. Read the [changelog](../CHANGELOG.md) before updating.
+Database migrations run automatically when the container starts. The image tag `:1` follows all 1.x releases, and [what you can build on](api.md#stability) stays until 2.0; pin a specific version (e.g. `:1.0.0`) if you prefer to update deliberately. Read the [changelog](../CHANGELOG.md) before updating.
 
 Going back to an older release is only possible by restoring a backup.
 
@@ -112,10 +111,10 @@ Going back to an older release is only possible by restoring a backup.
 Release images are signed with [cosign](https://docs.sigstore.dev/) by the release workflow (keyless, no key to manage) and carry a build provenance attestation:
 
 ```bash
-cosign verify ghcr.io/percuro/teilma:1.0.0-rc.1 \
+cosign verify ghcr.io/percuro/teilma:1.0.0 \
   --certificate-identity-regexp '^https://github.com/percuro/teilma/.github/workflows/release.yml@refs/tags/v' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-gh attestation verify oci://ghcr.io/percuro/teilma:1.0.0-rc.1 --repo percuro/teilma
+gh attestation verify oci://ghcr.io/percuro/teilma:1.0.0 --repo percuro/teilma
 ```
 
 This needs cosign 3 or newer: the signatures are stored in the newer Sigstore bundle format, and cosign 2 answers "no signatures found".

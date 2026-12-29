@@ -31,7 +31,7 @@ Automated tests find only part of all problems; see the known limits below.
 - The interface is in German and English only.
 - Push notifications come from the operating system; how they read out depends on it.
 - Receipt photos have no description.
-- Not yet checked by hand with screen readers (VoiceOver on iPhone and macOS, NVDA on Windows); that happens before 1.0, starting with entering an expense and the balances.
+- No check by hand with a screen reader is on record yet (VoiceOver on iPhone and macOS, NVDA on Windows); reports from their users are welcome.
 
 ## Reporting a problem
 
